@@ -7,10 +7,12 @@ using Vayron.Core.Models;
 
 namespace Vayron.Core.Services;
 
-/// <summary>Calls the existing VAYRON desktop redemption endpoint without redirects or credential-bearing URLs.</summary>
+/// <summary>Calls the fixed VAYRON license endpoint without redirects or user-controlled destinations.</summary>
 public sealed class LicenseApiClient : IDisposable
 {
-    public const string DefaultServiceAddress = "https://node.waifly.com:27314";
+    // Fixed destination: the UI and callers cannot supply an arbitrary server address.
+    // HTTP is not encrypted; use HTTPS as soon as the hosting endpoint supports it.
+    public const string DefaultServiceAddress = "http://node.waifly.com:27314";
     private static readonly Regex KeyPattern = new(@"^VAYR-[A-Z2-9]{5}(?:-[A-Z2-9]{5}){3}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex HashPattern = new(@"^[0-9a-f]{64}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -24,9 +26,9 @@ public sealed class LicenseApiClient : IDisposable
         _ownsClient = true;
     }
 
-    public async Task<LicenseStatus> RedeemAsync(string siteAddress, string licenseKey, string deviceHash, CancellationToken cancellationToken = default)
+    public async Task<LicenseStatus> RedeemAsync(string licenseKey, string deviceHash, CancellationToken cancellationToken = default)
     {
-        var endpoint = BuildEndpoint(siteAddress);
+        var endpoint = BuildEndpoint();
         var key = (licenseKey ?? "").Trim().ToUpperInvariant();
         if (!KeyPattern.IsMatch(key)) throw new ArgumentException("La clé VAYRON n’a pas le format attendu.", nameof(licenseKey));
         if (!HashPattern.IsMatch(deviceHash ?? "")) throw new ArgumentException("L’identifiant d’appareil n’est pas valide.", nameof(deviceHash));
@@ -50,20 +52,8 @@ public sealed class LicenseApiClient : IDisposable
         return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when, SanitizeTicketUrl(parsed.TicketUrl));
     }
 
-    public static Uri BuildEndpoint(string siteAddress)
-    {
-        if (!Uri.TryCreate((siteAddress ?? "").Trim(), UriKind.Absolute, out var baseUri)
-            || !string.IsNullOrEmpty(baseUri.UserInfo)
-            || !string.IsNullOrEmpty(baseUri.Query)
-            || !string.IsNullOrEmpty(baseUri.Fragment)
-            || !string.Equals(baseUri.AbsolutePath, "/", StringComparison.Ordinal))
-            throw new ArgumentException("Saisis uniquement l’adresse HTTPS du site VAYRON (sans chemin, paramètres ou identifiants).", nameof(siteAddress));
-        var isLoopback = baseUri.IsLoopback;
-        if (!string.Equals(baseUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-            && !(isLoopback && string.Equals(baseUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("Cette adresse HTTP publique n’est pas sûre pour une clé de licence. Aucune clé ni empreinte n’a été envoyée à Supabase. Configure d’abord HTTPS sur le site, puis saisis son adresse en https://… (HTTP reste réservé à localhost pour les tests).", nameof(siteAddress));
-        return new Uri(baseUri, "/api/v1/desktop/license/redeem");
-    }
+    public static Uri BuildEndpoint()
+        => new(new Uri(DefaultServiceAddress, UriKind.Absolute), "/api/v1/desktop/license/redeem");
 
     private static async Task<string> ReadLimitedAsync(HttpResponseMessage response, int maximumBytes, CancellationToken cancellationToken)
     {
@@ -88,7 +78,7 @@ public sealed class LicenseApiClient : IDisposable
     private static string? SanitizeTicketUrl(string? value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != "discord.com") return null;
-        return Regex.IsMatch(uri.AbsolutePath, @"^/channels/\d+/\d+/?$", RegexOptions.CultureInvariant) ? uri.ToString() : null;
+        return Regex.IsMatch(uri.AbsolutePath, @"/channels/\d+/\d+/?$", RegexOptions.CultureInvariant) ? uri.ToString() : null;
     }
     private static string? SanitizeError(string? error) => error is "invalid_key" or "revoked" or "hwid_mismatch" or "already_used" or "expired" or "missing_client_role" or "invalid_request" or "license_service_unavailable" or "redirect_rejected" or "invalid_server_response" ? error : "license_rejected";
 

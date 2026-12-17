@@ -9,7 +9,6 @@ public sealed partial class LicenseViewModel : ObservableObject
 {
     private readonly LicenseApiClient _client = new();
     private readonly HardwareIdService _hardware = new();
-    private string _siteAddress = LicenseApiClient.DefaultServiceAddress;
     private string _licenseKey = "";
     private string _status = "Entre ta clé. VAYRON vérifiera la licence et le rôle client Discord lié à son compte.";
     private string _device = "Identifiant de l’appareil non lu.";
@@ -18,7 +17,6 @@ public sealed partial class LicenseViewModel : ObservableObject
     private bool _isBusy;
     private LicenseStatus? _result;
 
-    public string SiteAddress { get => _siteAddress; set => SetProperty(ref _siteAddress, value); }
     public string LicenseKey { get => _licenseKey; set => SetProperty(ref _licenseKey, value); }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string Device { get => _device; private set => SetProperty(ref _device, value); }
@@ -39,7 +37,7 @@ public sealed partial class LicenseViewModel : ObservableObject
             var device = await Task.Run(_hardware.Read);
             Device = device.SourceDescription;
             Status = "Connexion au service de licence VAYRON…";
-            var result = await _client.RedeemAsync(SiteAddress, LicenseKey, device.Sha256);
+            var result = await _client.RedeemAsync(LicenseKey, device.Sha256);
             if (result.IsValid && result.ExpiresAt is { } expiry && expiry <= DateTimeOffset.UtcNow)
                 result = result with { IsValid = false, ErrorCode = "expired" };
             Result = result;
@@ -56,7 +54,7 @@ public sealed partial class LicenseViewModel : ObservableObject
             Result = null;
             Status = ex switch
             {
-                HttpRequestException => "Le serveur sécurisé VAYRON est inaccessible. Vérifie ta connexion ou réessaie plus tard.",
+                HttpRequestException => "Le serveur de licence VAYRON est inaccessible. Vérifie ta connexion ou réessaie plus tard.",
                 TaskCanceledException => "Délai dépassé. Le serveur de licence n’a pas répondu à temps.",
                 _ => ex.Message,
             };

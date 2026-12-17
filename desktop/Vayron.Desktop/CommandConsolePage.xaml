@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page x:Class="Vayron_Desktop.CommandConsolePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{StaticResource AppBackgroundBrush}" Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <Grid Padding="30" RowSpacing="14"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Spacing="4"><TextBlock Text="Console CMD" Style="{StaticResource PageTitleStyle}"/><TextBlock Text="Invite de commande Windows intégrée à l’application. Les commandes s’exécutent sous ton compte Windows, sans ouvrir de fenêtre de terminal séparée." Style="{StaticResource PageSubtitleStyle}" TextWrapping="Wrap"/></StackPanel>
+        <TextBox x:Name="OutputBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="13" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto" PlaceholderText="La sortie CMD apparaîtra ici." />
+        <Grid Grid.Row="2" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="CommandBox" PlaceholderText="Saisis une commande CMD…" KeyDown="OnCommandKeyDown" />
+            <Button Grid.Column="1" Content="Exécuter" Click="OnRun" Style="{StaticResource AccentButtonStyle}"/>
+        </Grid>
+    </Grid>
+</Page>

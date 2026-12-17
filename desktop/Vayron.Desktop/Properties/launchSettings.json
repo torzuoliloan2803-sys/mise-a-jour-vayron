@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Vayron.Desktop (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Vayron.Desktop (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

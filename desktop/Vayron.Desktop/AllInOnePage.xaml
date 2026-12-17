@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page x:Class="Vayron_Desktop.AllInOnePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{StaticResource AppBackgroundBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="32,28" Spacing="16" MaxWidth="950" HorizontalAlignment="Left">
+            <TextBlock Text="Tout-en-un" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock Text="Applique en un clic les réglages VAYRON disponibles classés à faible risque. Chaque réglage est sauvegardé, vérifié et annulable depuis Optimisations." Style="{StaticResource PageSubtitleStyle}" TextWrapping="Wrap" />
+            <Border Style="{StaticResource InfoCardStyle}" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Réglages inclus" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="Mode Jeu Windows · accélération de la souris · transparence · animations de fenêtres et de menus. Certains changements sont visuels ou peuvent n’avoir aucun effet mesurable en jeu." TextWrapping="Wrap" />
+                    <TextBlock Text="Les réglages classés Modéré ou plus ne sont pas inclus dans le bouton Tout-en-un. Aucun service Windows, antivirus, pare-feu, pilote ou fichier de jeu n’est modifié ici." Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap" />
+                    <Button Content="Appliquer les réglages à faible risque" Click="OnApply" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Left" />
+                    <TextBlock x:Name="StatusText" Text="Prêt. Les actions indisponibles ou déjà appliquées seront ignorées." TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

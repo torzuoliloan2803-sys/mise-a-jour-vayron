@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="wrap pad two">
+  <div><h1>Contact / Support</h1>
+    <p class="lead">Le moyen le plus rapide : ouvrir un ticket privé sur notre serveur Discord (catégories Support, Achat, Autre).</p>
+    <% if (inviteUrl) { %><a class="btn" href="<%= inviteUrl %>" rel="noopener">Rejoindre le Discord</a><% } %></div>
+  <div class="card pad-s"><h3>Nous écrire</h3>
+    <% if (user) { %>
+    <form method="post" action="/contact" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Sujet<input name="subject" maxlength="100" required></label>
+      <label>Message<textarea name="message" rows="6" maxlength="1500" required></textarea></label>
+      <button class="btn">Envoyer</button></form>
+    <% } else { %><p class="muted">Connectez-vous avec Discord pour nous écrire.</p><a class="btn" href="/auth/login?next=/contact">Connexion Discord</a><% } %>
+  </div>
+</section>
+<%- include('partials/footer') %>

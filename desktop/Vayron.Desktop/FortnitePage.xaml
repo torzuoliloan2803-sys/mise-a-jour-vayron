@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Vayron_Desktop.FortnitePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:Vayron.Core.Models"
+    xmlns:vm="using:Vayron_Desktop.ViewModels">
+    <ScrollViewer>
+        <StackPanel Padding="32,28,32,40" Spacing="22">
+            <Grid ColumnSpacing="20">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Fortnite" FontSize="30" FontWeight="SemiBold" />
+                    <TextBlock Text="Configuration locale, sauvegardes et réglages pris en charge." Foreground="#FF9BAAC0" />
+                </StackPanel>
+                <Border Grid.Column="1" Background="#FF182437" BorderBrush="#FF2B3F5C" BorderThickness="1" CornerRadius="20" Padding="13,8" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind PageViewModel.GameStatus, Mode=OneWay}" Foreground="#FFADC8F5" FontSize="11" FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource StatusCardStyle}">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="34" Height="34" CornerRadius="17" Background="#FF20334D" VerticalAlignment="Center">
+                        <TextBlock Text="i" FontSize="17" FontWeight="Bold" Foreground="#FF8BB6FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind PageViewModel.GameSafetyMessage, Mode=OneWay}" Foreground="#FFD4DDED" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource MetricCardStyle}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnSpacing="18">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="9">
+                            <TextBlock Text="FICHIER DE CONFIGURATION" Style="{StaticResource MetricLabelStyle}" />
+                            <TextBlock Text="{x:Bind PageViewModel.FileStatus, Mode=OneWay}" Style="{StaticResource MetricValueStyle}" FontSize="21" />
+                            <TextBlock Text="{x:Bind PageViewModel.ConfigPath, Mode=OneWay}" Style="{StaticResource MetricDetailStyle}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <TextBlock Text="{x:Bind PageViewModel.LastModified, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" />
+                                <TextBlock Text="{x:Bind PageViewModel.FileSize, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Ouvrir le dossier" Click="OnOpenFolder" VerticalAlignment="Top" />
+                    </Grid>
+                    <Border Height="1" Background="#FF263247" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="Actualiser" Click="OnRefresh" />
+                        <Button Content="Créer une sauvegarde" Click="OnBackup" IsEnabled="{x:Bind PageViewModel.CanBackup, Mode=OneWay}" />
+                        <Button Content="Appliquer un GameConfig…" Click="OnImport" IsEnabled="{x:Bind PageViewModel.CanImport, Mode=OneWay}" />
+                        <Button Content="Exporter une copie…" Click="OnExport" IsEnabled="{x:Bind PageViewModel.CanExport, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind PageViewModel.OperationStatus, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnSpacing="18">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource MetricCardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="RÉGLAGES LUS" Style="{StaticResource MetricLabelStyle}" />
+                        <TextBlock Text="{x:Bind PageViewModel.SettingsSummary, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                        <ListView ItemsSource="{x:Bind PageViewModel.Settings, Mode=OneWay}" MaxHeight="320" IsItemClickEnabled="False" Background="Transparent">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:FortniteSettingRow">
+                                    <Grid Padding="8,10" ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Name}" Foreground="#FFB5BED0" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Value}" Foreground="#FFE7ECF5" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <TextBlock Text="Seules les clés d’affichage autorisées sont montrées. Les identifiants du profil sont ignorés." Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource MetricCardStyle}">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="SAUVEGARDES VAYRON" Style="{StaticResource MetricLabelStyle}" />
+                        <TextBlock Text="{x:Bind PageViewModel.BackupsSummary, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" />
+                        <ComboBox x:Name="BackupPicker" PlaceholderText="Choisir une sauvegarde" HorizontalAlignment="Stretch"
+                                  ItemsSource="{x:Bind PageViewModel.Backups, Mode=OneWay}" DisplayMemberPath="DisplayName"
+                                  SelectionChanged="OnBackupSelectionChanged" />
+                        <Button Content="Restaurer la sauvegarde sélectionnée" Click="OnRestore" IsEnabled="{x:Bind PageViewModel.CanRestore, Mode=OneWay}" HorizontalAlignment="Stretch" />
+                        <Border Background="#FF101722" CornerRadius="10" Padding="12">
+                            <TextBlock Text="Les copies restent sur cet ordinateur, dans %LOCALAPPDATA%\VAYRON\Backups\Fortnite. Chaque remplacement crée d’abord une sauvegarde de sécurité." Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Background="#FF111923" BorderBrush="#FF273448" BorderThickness="1" CornerRadius="12" Padding="16">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Lecture seule par défaut" FontWeight="SemiBold" Foreground="#FF9AB4FF" />
+                    <TextBlock Text="La lecture seule ne modifie aucun fichier. Le bouton Appliquer un GameConfig ouvre un fichier INI choisi par toi, en vérifie le format, crée et vérifie une sauvegarde du fichier Fortnite actuel, puis remplace GameUserSettings.ini. Une confirmation est demandée et l’opération est bloquée tant que Fortnite est détecté." Foreground="#FFB5BED0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Vayron_Desktop.MemoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:Vayron.Core.Models"
+    xmlns:vm="using:Vayron_Desktop.ViewModels">
+    <ScrollViewer>
+        <StackPanel Padding="32,28,32,40" Spacing="22">
+            <Grid ColumnSpacing="20">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Mémoire RAM" FontSize="30" FontWeight="SemiBold" />
+                    <TextBlock Text="Capacité système et détails des modules communiqués par Windows." Foreground="#FF9BAAC0" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Actualiser" Click="OnRefresh" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border Style="{StaticResource MetricCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="MÉMOIRE PHYSIQUE DÉTECTÉE" Style="{StaticResource MetricLabelStyle}" />
+                    <TextBlock Text="{x:Bind PageViewModel.TotalDisplay, Mode=OneWay}" Style="{StaticResource MetricValueStyle}" FontSize="34" />
+                    <TextBlock Text="{x:Bind PageViewModel.UsageDisplay, Mode=OneWay}" Style="{StaticResource MetricDetailStyle}" />
+                    <TextBlock Text="{x:Bind PageViewModel.AvailableDisplay, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" />
+                    <ProgressBar Value="{x:Bind PageViewModel.MemoryPercent, Mode=OneWay}" Maximum="100" Height="4" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource StatusCardStyle}">
+                <StackPanel Spacing="7">
+                    <TextBlock Text="LECTURE SEULE" Style="{StaticResource MetricLabelStyle}" Foreground="#FF9AB4FF" />
+                    <TextBlock Text="Les fabricants et fréquences sont affichés seulement quand WMI les communique. Le nombre de barrettes ne permet pas à lui seul d’affirmer que le dual channel est actif. Aucun test mémoire, redémarrage ou changement BIOS n’est lancé depuis cette page." Foreground="#FFD4DDED" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource MetricCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="18">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="MODULES PHYSIQUES" Style="{StaticResource MetricLabelStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Win32_PhysicalMemory · WMI" Style="{StaticResource MetricHintStyle}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind PageViewModel.ModuleSummary, Mode=OneWay}" Style="{StaticResource MetricDetailStyle}" TextWrapping="Wrap" />
+                    <ListView ItemsSource="{x:Bind PageViewModel.Modules, Mode=OneWay}" MaxHeight="380" Background="Transparent" IsItemClickEnabled="False">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:MemoryModule">
+                                <Grid Padding="10,12" ColumnSpacing="18">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{x:Bind Location}" Foreground="#FFE7ECF5" FontWeight="SemiBold" />
+                                        <TextBlock Text="{x:Bind DetailDisplay}" Foreground="#FF9BAAC0" FontSize="12" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind SpeedDisplay}" Foreground="#FF7F8DA3" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind CapacityDisplay}" Foreground="#FFB5BED0" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock Text="{x:Bind PageViewModel.SourceNote, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind PageViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource MetricHintStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

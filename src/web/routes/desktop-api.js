@@ -1,0 +1,56 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const licenses = require('../../licenses');
+const config = require('../../config');
+const { getClient } = require('../../logger');
+
+const r = express.Router();
+const redeemLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
+const DEVICE_HASH = /^[0-9a-f]{64}$/i;
+const PUBLIC_ERRORS = new Set(['invalid_key', 'revoked', 'hwid_mismatch', 'already_used', 'expired', 'invalid_request', 'missing_client_role']);
+const ticketUrl = `https://discord.com/channels/${encodeURIComponent(config.discord.guildId)}/${encodeURIComponent(config.ticket.channelId)}`;
+
+r.use(express.json({ limit: '8kb', strict: true, type: 'application/json' }));
+
+// Native desktop client only: no cookies, no CORS grants, no browser session or CSRF token.
+// The license key itself is the user credential. Neither it nor the device hash is logged.
+r.post('/license/redeem', redeemLimit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.is('application/json')) return res.status(415).json({ ok: false, error: 'json_required', ticket_url: ticketUrl });
+  const key = typeof req.body?.licenseKey === 'string' ? req.body.licenseKey.trim() : '';
+  const deviceHash = typeof req.body?.deviceHash === 'string' ? req.body.deviceHash.trim() : '';
+  if (!licenses.validKey(key) || !DEVICE_HASH.test(deviceHash))
+    return res.status(400).json({ ok: false, error: 'invalid_request', ticket_url: ticketUrl });
+  if (!licenses.enabled()) return res.status(503).json({ ok: false, error: 'license_service_unavailable', ticket_url: ticketUrl });
+
+  try {
+    // Verify the license owner's current Discord role before redeeming/binding the hardware ID.
+    const license = await licenses.getLicense(key);
+    if (license) {
+      const client = getClient();
+      const guild = client?.guilds.cache.get(config.discord.guildId);
+      const member = license.discord_id && guild
+        ? await guild.members.fetch({ user: license.discord_id, force: true }).catch(() => null)
+        : null;
+      if (!member || !config.roles.buyer || !member.roles.cache.has(config.roles.buyer))
+        return res.status(403).json({ ok: false, error: 'missing_client_role', ticket_url: ticketUrl });
+    }
+    const result = await licenses.redeemLicense(key, deviceHash);
+    if (!result.ok) {
+      const error = PUBLIC_ERRORS.has(result.error) ? result.error : 'license_rejected';
+      return res.status(error === 'invalid_request' ? 400 : 403).json({ ok: false, error, expires_at: result.expires_at ?? null, ticket_url: ticketUrl });
+    }
+    return res.status(200).json({ ok: true, type: result.type, expires_at: result.expires_at ?? null, first_activation: result.first_activation === true, ticket_url: ticketUrl });
+  } catch {
+    // Supabase error bodies may include implementation details; keep them out of the public API and logs.
+    return res.status(503).json({ ok: false, error: 'license_service_unavailable', ticket_url: ticketUrl });
+  }
+});
+
+r.use((error, req, res, next) => {
+  if (error?.type === 'entity.parse.failed' || error?.type === 'entity.too.large')
+    return res.status(error.type === 'entity.too.large' ? 413 : 400).json({ ok: false, error: 'invalid_request' });
+  return next(error);
+});
+
+module.exports = r;

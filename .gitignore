@@ -1,0 +1,14 @@
+node_modules/
+.env
+data/*.db*
+/work/
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+artifacts/
+AppPackages/
+BundleArtifacts/
+publish/
+*.msix
+*.appx

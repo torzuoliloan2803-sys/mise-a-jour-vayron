@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Vayron_Desktop.LicensePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#FF090B10">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="36,32,36,40" Spacing="20" MaxWidth="1050" HorizontalAlignment="Left">
+            <StackPanel Spacing="5"><TextBlock Text="LICENCE VAYRON" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="#FF76AAFF"/><TextBlock Text="Activation &amp; compte" FontSize="30" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="Vérifie ta licence avec le serveur de ton site VAYRON." FontSize="14" Foreground="#FF9AA7BA"/></StackPanel>
+            <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="Connexion au serveur" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <PasswordBox x:Name="LicenseKeyBox" Header="Clé de licence" PlaceholderText="VAYR-XXXXX-XXXXX-XXXXX-XXXXX" PasswordChanged="OnKeyChanged" />
+                    <CheckBox IsChecked="{Binding PrivacyAccepted, Mode=TwoWay}" Foreground="#FFCAD3E0" Content="J’accepte d’envoyer cette clé, l’empreinte SHA-256 de cet appareil et ma requête réseau au serveur sécurisé VAYRON. L’identifiant brut et les numéros de série ne sont pas transmis." />
+                    <Button Content="Vérifier / activer la licence" Click="OnCheck" HorizontalAlignment="Left" />
+                    <TextBlock Text="Une erreur ? Fais un ticket sur le Discord en cliquant ici :" Foreground="#FF9AA7BA" TextWrapping="Wrap" />
+                    <HyperlinkButton Content="Ouvrir le serveur de tickets VAYRON" Click="OnOpenTicketServer" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+            <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
+                <StackPanel Spacing="9"><TextBlock Text="État du service" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFCAD3E0"/><TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Foreground="#FF76AAFF"/><TextBlock Text="{Binding ExpiryText}" Foreground="#FF9AA7BA"/><TextBlock Text="Empreinte envoyée : SHA-256 uniquement." FontSize="12" Foreground="#FF768399"/><TextBlock Text="{Binding Device}" TextWrapping="Wrap" FontSize="12" Foreground="#FF768399"/></StackPanel>
+            </Border>
+            <Border Padding="16" CornerRadius="12" Background="#FF1A1A16" BorderBrush="#FF514426" BorderThickness="1"><TextBlock Text="À savoir : cette vérification n’accorde aucun privilège administrateur. Elle ne modifie pas le PC. Le serveur doit disposer de la route desktop et du schéma Supabase mis à jour." TextWrapping="Wrap" Foreground="#FFFFD98A"/></Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

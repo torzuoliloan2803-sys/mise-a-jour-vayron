@@ -217,7 +217,13 @@ public sealed partial class LicenseViewModel : ObservableObject
     {
         HttpRequestException => "Le serveur VAYRON est inaccessible. Vérifie la connexion puis réessaie.",
         TaskCanceledException => "Le serveur VAYRON ne répond pas. Réessaie dans un instant.",
-        AppApiException api => "Erreur API VAYRON : " + api.ErrorCode,
+        AppApiException api => api.ErrorCode switch
+        {
+            "blacklisted" => "Ce compte ou cet appareil est blacklisté.",
+            "device_binding_required" => "Reconnecte Discord pour lier la session à cet appareil.",
+            "device_mismatch" => "Cette session est liée à un autre appareil. Reconnecte Discord ici.",
+            _ => "Erreur API VAYRON : " + api.ErrorCode
+        },
         _ => ex.Message
     };
 }

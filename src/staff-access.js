@@ -10,6 +10,17 @@ const PERMISSIONS = [
   { key: 'optimizations.manage', label: 'Gérer le catalogue des optimisations' },
 ];
 
+const DEFAULT_OPTIMIZATIONS = [
+  ['win-game-mode', 'Mode Jeu Windows'],
+  ['win-capture-off', 'Captures en arrière-plan'],
+  ['win-visual-effects-performance', 'Effets visuels Windows'],
+  ['win-mouse-acceleration-off', 'Accélération souris'],
+  ['win-transparency-off', 'Transparence Windows'],
+  ['win-window-animations-off', 'Animations des fenêtres'],
+  ['win-menu-delay', 'Délai des menus'],
+  ['win-thumbnail-cache', 'Cache des miniatures'],
+];
+
 db.exec(`
 CREATE TABLE IF NOT EXISTS staff_role_permissions (
   role_id TEXT NOT NULL,
@@ -27,6 +38,10 @@ CREATE TABLE IF NOT EXISTS optimization_catalog (
   updated_at INTEGER NOT NULL
 );
 `);
+
+for (const [id, label] of DEFAULT_OPTIMIZATIONS) {
+  db.prepare('INSERT OR IGNORE INTO optimization_catalog(optimization_id,label,enabled,updated_at) VALUES(?,?,1,?)').run(id, label, Date.now());
+}
 
 function getRolePermissions(roleId) {
   return db.prepare('SELECT permission, enabled FROM staff_role_permissions WHERE role_id=?').all(roleId);

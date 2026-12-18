@@ -4,6 +4,7 @@ const licenses = require('../../licenses');
 const config = require('../../config');
 const { getClient } = require('../../logger');
 const staffAccess = require('../../staff-access');
+const permissions = require('../../permissions');
 
 const r = express.Router();
 const redeemLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -40,6 +41,12 @@ r.post('/license/redeem', redeemLimit, async (req, res) => {
     const discordRoles = member
       ? [...member.roles.cache.values()].filter(role => role.id !== guild.id).map(role => ({ id: role.id, name: role.name }))
       : [];
+    const isOwner = member && permissions.hasOwnerRole(member);
+    const staffPermissions = isOwner
+      ? staffAccess.PERMISSIONS.map(item => item.key)
+      : member
+        ? [...new Set(member.roles.cache.flatMap(role => staffAccess.getRolePermissions(role.id).filter(item => item.enabled).map(item => item.permission)))]
+        : [];
     return res.status(200).json({
       ok: true,
       type: result.type,
@@ -47,6 +54,7 @@ r.post('/license/redeem', redeemLimit, async (req, res) => {
       first_activation: result.first_activation === true,
       discord_username: member?.user?.globalName || member?.user?.username || null,
       discord_roles: discordRoles,
+      staff_permissions: staffPermissions,
       disabled_optimization_ids: staffAccess.listOptimizationFlags().filter(item => !item.enabled).map(item => item.optimization_id),
       ticket_url: ticketUrl,
     });

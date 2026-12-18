@@ -42,7 +42,7 @@ module.exports = function startWeb(client) {
   }));
   app.use(cookieParser());
 
-  app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' })); // images uploadées (si Supabase Storage n'est pas utilisé)
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
   app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
   app.use(express.urlencoded({ extended: false, limit: '200kb' }));
   app.use(rateLimit({ windowMs: 60_000, limit: 200, standardHeaders: true, legacyHeaders: false }));
@@ -52,10 +52,11 @@ module.exports = function startWeb(client) {
 
   app.use('/auth', require('./routes/auth')(auth));
   app.use('/admin', auth.requireStaff, require('./routes/admin'));
+  app.use('/admin/vayron', auth.requireStaff, require('./routes/staff-panel'));
   app.use('/', require('./routes/public')(auth));
 
   app.use((req, res) => res.status(404).render('error', { status: 404, message: 'Page introuvable.' }));
-  app.use((err, req, res, next) => { // eslint-disable-line
+  app.use((err, req, res, next) => {
     console.error('[web]', err);
     res.status(500).render('error', { status: 500, message: 'Erreur interne du serveur.' });
   });

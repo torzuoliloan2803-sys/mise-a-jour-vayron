@@ -7,10 +7,10 @@ using Vayron.Core.Models;
 
 namespace Vayron.Core.Services;
 
-/// <summary>Calls the existing VAYRON desktop redemption endpoint without redirects or credential-bearing URLs.</summary>
+/// <summary>Calls the fixed VAYRON license endpoint without redirects or user-controlled destinations.</summary>
 public sealed class LicenseApiClient : IDisposable
 {
-    public const string DefaultServiceAddress = "https://node.waifly.com:27314";
+    public const string DefaultServiceAddress = "http://node.waifly.com:27314";
     private static readonly Regex KeyPattern = new(@"^VAYR-[A-Z2-9]{5}(?:-[A-Z2-9]{5}){3}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex HashPattern = new(@"^[0-9a-f]{64}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -24,9 +24,9 @@ public sealed class LicenseApiClient : IDisposable
         _ownsClient = true;
     }
 
-    public async Task<LicenseStatus> RedeemAsync(string siteAddress, string licenseKey, string deviceHash, CancellationToken cancellationToken = default)
+    public async Task<LicenseStatus> RedeemAsync(string licenseKey, string deviceHash, CancellationToken cancellationToken = default)
     {
-        var endpoint = BuildEndpoint(siteAddress);
+        var endpoint = BuildEndpoint();
         var key = (licenseKey ?? "").Trim().ToUpperInvariant();
         if (!KeyPattern.IsMatch(key)) throw new ArgumentException("La clé VAYRON n’a pas le format attendu.", nameof(licenseKey));
         if (!HashPattern.IsMatch(deviceHash ?? "")) throw new ArgumentException("L’identifiant d’appareil n’est pas valide.", nameof(deviceHash));
@@ -47,23 +47,20 @@ public sealed class LicenseApiClient : IDisposable
         var when = DateTimeOffset.UtcNow;
         if (!response.IsSuccessStatusCode || !parsed.Ok)
             return new(false, parsed.Type, ParseExpiry(parsed.ExpiresAt), false, SanitizeError(parsed.Error), when, SanitizeTicketUrl(parsed.TicketUrl));
-        return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when, SanitizeTicketUrl(parsed.TicketUrl));
+        var roles = parsed.DiscordRoles?
+            .Where(x => !string.IsNullOrWhiteSpace(x.Name))
+            .Select(x => x.Name!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(100)
+            .ToArray();
+        return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when,
+            SanitizeTicketUrl(parsed.TicketUrl), SanitizeUsername(parsed.DiscordUsername), roles,
+            parsed.DisabledOptimizationIds?.Where(id => Regex.IsMatch(id, @"^[a-z0-9._-]{2,64}$", RegexOptions.CultureInvariant)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToArray(),
+            parsed.StaffPermissions?.Where(id => Regex.IsMatch(id, @"^[a-z0-9._-]{2,64}$", RegexOptions.CultureInvariant)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToArray());
     }
 
-    public static Uri BuildEndpoint(string siteAddress)
-    {
-        if (!Uri.TryCreate((siteAddress ?? "").Trim(), UriKind.Absolute, out var baseUri)
-            || !string.IsNullOrEmpty(baseUri.UserInfo)
-            || !string.IsNullOrEmpty(baseUri.Query)
-            || !string.IsNullOrEmpty(baseUri.Fragment)
-            || !string.Equals(baseUri.AbsolutePath, "/", StringComparison.Ordinal))
-            throw new ArgumentException("Saisis uniquement l’adresse HTTPS du site VAYRON (sans chemin, paramètres ou identifiants).", nameof(siteAddress));
-        var isLoopback = baseUri.IsLoopback;
-        if (!string.Equals(baseUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-            && !(isLoopback && string.Equals(baseUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("Cette adresse HTTP publique n’est pas sûre pour une clé de licence. Aucune clé ni empreinte n’a été envoyée à Supabase. Configure d’abord HTTPS sur le site, puis saisis son adresse en https://… (HTTP reste réservé à localhost pour les tests).", nameof(siteAddress));
-        return new Uri(baseUri, "/api/v1/desktop/license/redeem");
-    }
+    public static Uri BuildEndpoint()
+        => new(new Uri(DefaultServiceAddress, UriKind.Absolute), "/api/v1/desktop/license/redeem");
 
     private static async Task<string> ReadLimitedAsync(HttpResponseMessage response, int maximumBytes, CancellationToken cancellationToken)
     {
@@ -85,20 +82,26 @@ public sealed class LicenseApiClient : IDisposable
     private static DateTimeOffset? ParseExpiry(string? value)
         => DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var expiry) ? expiry : null;
     private static string? SanitizeType(string? type) => type is "one_time" or "week" or "month" or "lifetime" ? type : null;
+    private static string? SanitizeUsername(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, 64)];
     private static string? SanitizeTicketUrl(string? value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != "discord.com") return null;
-        return Regex.IsMatch(uri.AbsolutePath, @"^/channels/\d+/\d+/?$", RegexOptions.CultureInvariant) ? uri.ToString() : null;
+        return Regex.IsMatch(uri.AbsolutePath, @"/channels/\d+/\d+/?$", RegexOptions.CultureInvariant) ? uri.ToString() : null;
     }
     private static string? SanitizeError(string? error) => error is "invalid_key" or "revoked" or "hwid_mismatch" or "already_used" or "expired" or "missing_client_role" or "invalid_request" or "license_service_unavailable" or "redirect_rejected" or "invalid_server_response" ? error : "license_rejected";
 
     public void Dispose() { if (_ownsClient) _http.Dispose(); }
 
+    private sealed record DiscordRole([property: JsonPropertyName("id")] string? Id, [property: JsonPropertyName("name")] string? Name);
     private sealed record ApiResponse(
         bool Ok,
         string? Type,
         [property: JsonPropertyName("expires_at")] string? ExpiresAt,
         [property: JsonPropertyName("first_activation")] bool FirstActivation,
         string? Error,
-        [property: JsonPropertyName("ticket_url")] string? TicketUrl);
+        [property: JsonPropertyName("ticket_url")] string? TicketUrl,
+        [property: JsonPropertyName("discord_username")] string? DiscordUsername,
+        [property: JsonPropertyName("discord_roles")] List<DiscordRole>? DiscordRoles,
+        [property: JsonPropertyName("disabled_optimization_ids")] List<string>? DisabledOptimizationIds,
+        [property: JsonPropertyName("staff_permissions")] List<string>? StaffPermissions);
 }

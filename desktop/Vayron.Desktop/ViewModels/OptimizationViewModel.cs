@@ -65,7 +65,7 @@ public sealed class OptimizationViewModel : ObservableObject
 
     public OptimizationViewModel()
     {
-        foreach (var item in _service.Catalog)
+        foreach (var item in _service.Catalog.Where(item => !Vayron_Desktop.LicenseGate.DisabledOptimizationIds.Contains(item.Id)))
         {
             var row = new OptimizationCardViewModel(item, _service.ReadStatus(item.Id));
             row.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(OptimizationCardViewModel.IsSelected)) { OnPropertyChanged(nameof(SelectedCount)); OnPropertyChanged(nameof(HasSelection)); } };

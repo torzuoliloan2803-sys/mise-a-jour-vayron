@@ -24,7 +24,9 @@ public sealed class WindowsToolsService
     {
         EnsureWindows();
         var processor = ReadOne("SELECT Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
-        var board = ReadOne("SELECT Manufacturer, Product FROM Win32_BaseBoard");
+        var board = ReadOne("SELECT Manufacturer, Product, Version FROM Win32_BaseBoard");
+        var systemProduct = ReadOne("SELECT Vendor, Name, Version FROM Win32_ComputerSystemProduct");
+        var computer = ReadOne("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
         var bios = ReadOne("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS");
         var biosDate = ReadString(bios, "ReleaseDate");
         if (biosDate.Length > 0)
@@ -32,6 +34,19 @@ public sealed class WindowsToolsService
             try { biosDate = ManagementDateTimeConverter.ToDateTime(biosDate).ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR")); }
             catch (FormatException) { }
         }
+
+        // SMBIOS data is supplied by the motherboard firmware and is sometimes
+        // blank, generic, or corrupted (including numeric IDs presented as names).
+        // Prefer valid baseboard fields; use other SMBIOS classes only as cautious fallbacks.
+        var boardManufacturer = FirstUsableBoardValue(
+            ReadString(board, "Manufacturer"),
+            ReadString(systemProduct, "Vendor"),
+            ReadString(computer, "Manufacturer"));
+        var boardModel = FirstUsableBoardValue(
+            ReadString(board, "Product"),
+            ReadString(systemProduct, "Name"),
+            ReadString(computer, "Model"));
+
         var coreCount = ReadString(processor, "NumberOfCores");
         var threadCount = ReadString(processor, "NumberOfLogicalProcessors");
         return new SystemFacts(
@@ -39,12 +54,42 @@ public sealed class WindowsToolsService
             Fallback(ReadString(processor, "Name"), "Modèle de processeur indisponible"),
             Fallback(ReadString(processor, "Manufacturer"), "Fabricant non communiqué"),
             coreCount.Length == 0 ? "Non communiqué" : $"{coreCount} cœurs · {Fallback(threadCount, "threads non communiqués")}",
-            Fallback(ReadString(board, "Manufacturer"), "Fabricant de carte mère indisponible"),
-            Fallback(ReadString(board, "Product"), "Modèle de carte mère indisponible"),
+            Fallback(boardManufacturer, "Fabricant non communiqué (SMBIOS non fiable)"),
+            Fallback(boardModel, "Modèle non communiqué (SMBIOS non fiable)"),
             Fallback(ReadString(bios, "Manufacturer"), "Fabricant BIOS indisponible"),
             Fallback(ReadString(bios, "SMBIOSBIOSVersion"), "Version BIOS indisponible"),
             Fallback(biosDate, "Date BIOS non communiquée"),
             DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.GetCultureInfo("fr-FR")));
+    }
+
+    private static string FirstUsableBoardValue(params string[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            var value = candidate.Trim();
+            if (IsUsableSmbiosText(value)) return value;
+        }
+        return "";
+    }
+
+    private static bool IsUsableSmbiosText(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var normalized = value.Trim();
+        if (normalized.Length < 2 || normalized.Length > 100) return false;
+        if (normalized.Equals("Default string", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("System Product Name", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("System manufacturer", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("Not Applicable", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("None", StringComparison.OrdinalIgnoreCase)) return false;
+
+        // A model/manufacturer field containing only digits is an identifier,
+        // not a human-readable hardware name. Do not display it as a model.
+        if (normalized.All(char.IsDigit)) return false;
+        if (normalized.All(ch => char.IsDigit(ch) || char.IsPunctuation(ch) || char.IsWhiteSpace(ch))) return false;
+        return true;
     }
 
     public IReadOnlyList<MemoryDiagnosticEvent> ReadMemoryDiagnosticEvents()

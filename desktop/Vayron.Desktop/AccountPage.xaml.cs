@@ -93,6 +93,12 @@ public sealed partial class AccountPage : Page
             LicenseGate.Revoke();
             StatusText.Text = "Session expirée. Reconnecte Discord depuis la section Licence.";
         }
+        catch (AppApiException ex) when (ex.ErrorCode is "blacklisted" or "device_mismatch" or "device_binding_required" or "not_activated" or "license_required")
+        {
+            LicenseGate.Revoke();
+            LicenseStatusText.Text = "Accès refusé · " + ex.ErrorCode;
+            StatusText.Text = "La licence ou cet appareil n’est plus autorisé.";
+        }
         catch (Exception ex) { StatusText.Text = "Impossible d’actualiser le compte : " + ex.Message; }
     }
 

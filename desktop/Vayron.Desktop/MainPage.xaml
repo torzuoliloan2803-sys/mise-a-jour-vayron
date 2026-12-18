@@ -75,6 +75,9 @@
             <NavigationViewItem Content="Licence VAYRON" Tag="license">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem Content="Panel Staff" Tag="staff" Visibility="Collapsed">
+                <NavigationViewItem.Icon><SymbolIcon Symbol="Admin" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.PaneFooter>
             <Border Margin="12,12,12,16" Padding="12" CornerRadius="12" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">

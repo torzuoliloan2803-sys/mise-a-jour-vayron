@@ -17,7 +17,7 @@ public static class AppSession
             try
             {
                 var vault = new PasswordVault();
-                foreach (var credential in vault.FindAllByResource(Resource)) vault.Remove(credential);
+                try { vault.Remove(vault.Retrieve(Resource, UserName)); } catch { }
                 if (!string.IsNullOrWhiteSpace(value)) vault.Add(new PasswordCredential(Resource, UserName, value));
             }
             catch { }

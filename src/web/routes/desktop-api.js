@@ -45,7 +45,7 @@ r.post('/license/redeem', redeemLimit, async (req, res) => {
     const staffPermissions = isOwner
       ? staffAccess.PERMISSIONS.map(item => item.key)
       : member
-        ? [...new Set(member.roles.cache.flatMap(role => staffAccess.getRolePermissions(role.id).filter(item => item.enabled).map(item => item.permission)))]
+        ? [...new Set([...member.roles.cache.values()].flatMap(role => staffAccess.getRolePermissions(role.id).filter(item => item.enabled).map(item => item.permission)))]
         : [];
     return res.status(200).json({
       ok: true,

@@ -6,6 +6,7 @@ public static class LicenseGate
     private static DateTimeOffset? _expiresAt;
     private static bool _activated;
     private static HashSet<string> _disabledOptimizationIds = new(StringComparer.OrdinalIgnoreCase);
+    private static HashSet<string> _staffPermissions = new(StringComparer.OrdinalIgnoreCase);
     public static event Action? AccessGranted;
     public static bool IsActive
     {
@@ -16,13 +17,15 @@ public static class LicenseGate
         }
     }
     public static IReadOnlySet<string> DisabledOptimizationIds => _disabledOptimizationIds;
+    public static IReadOnlySet<string> StaffPermissions => _staffPermissions;
 
-    public static void Activate(DateTimeOffset? expiresAt, IEnumerable<string>? disabledOptimizationIds = null)
+    public static void Activate(DateTimeOffset? expiresAt, IEnumerable<string>? disabledOptimizationIds = null, IEnumerable<string>? staffPermissions = null)
     {
         _expiresAt = expiresAt;
         _activated = !expiresAt.HasValue || expiresAt.Value > DateTimeOffset.UtcNow;
         _disabledOptimizationIds = new HashSet<string>(
             disabledOptimizationIds ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        _staffPermissions = new HashSet<string>(staffPermissions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         if (_activated) AccessGranted?.Invoke();
     }
     public static void Revoke()
@@ -30,5 +33,6 @@ public static class LicenseGate
         _activated = false;
         _expiresAt = null;
         _disabledOptimizationIds.Clear();
+        _staffPermissions.Clear();
     }
 }

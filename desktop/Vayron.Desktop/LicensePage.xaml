@@ -10,13 +10,14 @@
             <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Connexion Discord" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <CheckBox IsChecked="{Binding PrivacyAccepted, Mode=TwoWay}" Foreground="#FFCAD3E0" Content="J’accepte l’envoi de l’empreinte SHA-256 pour lier mon appareil, puis de ma clé lors de l’activation. L’identifiant matériel brut n’est pas transmis. Connexion HTTP non chiffrée." />
                     <TextBlock Text="{Binding DiscordStatus}" Foreground="#FFCAD3E0" TextWrapping="Wrap"/>
                     <Button Content="Connecter mon compte Discord" Click="OnConnectDiscord" HorizontalAlignment="Left"/>
                     <TextBlock Text="{Binding UserCode}" FontSize="24" FontWeight="Bold" CharacterSpacing="90" Foreground="#FF76AAFF"/>
                     <TextBlock Text="Après avoir cliqué, ouvre la page Discord et saisis le code affiché si nécessaire." FontSize="12" Foreground="#FF9AA7BA" TextWrapping="Wrap"/>
                     <TextBlock Text="Activation de la licence" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA" Margin="0,10,0,0"/>
                     <PasswordBox x:Name="LicenseKeyBox" Header="Clé de licence" PlaceholderText="VAYR-XXXXX-XXXXX-XXXXX-XXXXX" PasswordChanged="OnKeyChanged" />
-                    <CheckBox IsChecked="{Binding PrivacyAccepted, Mode=TwoWay}" Foreground="#FFCAD3E0" Content="J’accepte d’envoyer cette clé et l’empreinte SHA-256 de cet appareil au serveur VAYRON. L’identifiant matériel brut n’est pas transmis. La connexion actuelle utilise HTTP non chiffré." />
+
                     <Button Content="Activer la licence" Click="OnCheck" HorizontalAlignment="Left" />
                     <TextBlock Text="Une erreur ? Fais un ticket sur le Discord en cliquant ici :" Foreground="#FF9AA7BA" TextWrapping="Wrap" />
                     <HyperlinkButton Content="Ouvrir le serveur de tickets VAYRON" Click="OnOpenTicketServer" HorizontalAlignment="Left" />

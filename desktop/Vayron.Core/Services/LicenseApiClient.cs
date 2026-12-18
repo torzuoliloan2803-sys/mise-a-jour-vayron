@@ -10,7 +10,7 @@ namespace Vayron.Core.Services;
 /// <summary>Calls the fixed VAYRON license endpoint without redirects or user-controlled destinations.</summary>
 public sealed class LicenseApiClient : IDisposable
 {
-    public const string DefaultServiceAddress = "http://node.waifly.com:27314";
+    public const string DefaultServiceAddress = "https://vayron-api.torzuoliloan2803.workers.dev";
     private static readonly Regex KeyPattern = new(@"^VAYR-[A-Z2-9]{5}(?:-[A-Z2-9]{5}){3}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex HashPattern = new(@"^[0-9a-f]{64}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

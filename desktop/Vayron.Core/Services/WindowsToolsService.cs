@@ -54,8 +54,8 @@ public sealed class WindowsToolsService
             Fallback(ReadString(processor, "Name"), "Modèle de processeur indisponible"),
             Fallback(ReadString(processor, "Manufacturer"), "Fabricant non communiqué"),
             coreCount.Length == 0 ? "Non communiqué" : $"{coreCount} cœurs · {Fallback(threadCount, "threads non communiqués")}",
-            boardManufacturer,
-            boardModel,
+            Fallback(boardManufacturer, "Fabricant non communiqué (SMBIOS non fiable)"),
+            Fallback(boardModel, "Modèle non communiqué (SMBIOS non fiable)"),
             Fallback(ReadString(bios, "Manufacturer"), "Fabricant BIOS indisponible"),
             Fallback(ReadString(bios, "SMBIOSBIOSVersion"), "Version BIOS indisponible"),
             Fallback(biosDate, "Date BIOS non communiquée"),
@@ -69,7 +69,7 @@ public sealed class WindowsToolsService
             var value = candidate.Trim();
             if (IsUsableSmbiosText(value)) return value;
         }
-        return "Identification impossible (SMBIOS non fiable)";
+        return "";
     }
 
     private static bool IsUsableSmbiosText(string value)

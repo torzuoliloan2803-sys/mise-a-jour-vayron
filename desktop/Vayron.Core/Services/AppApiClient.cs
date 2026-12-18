@@ -21,10 +21,10 @@ public sealed class AppApiClient : IDisposable
         _ownsClient = true;
     }
 
-    public async Task<DeviceStart> StartDiscordLoginAsync(CancellationToken ct = default)
+    public async Task<DeviceStart> StartDiscordLoginAsync(string hwid, CancellationToken ct = default)
     {
         using var response = await _http.PostAsync(BaseAddress + "/api/app/auth/device/start",
-            new StringContent("{}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false);
+            JsonContent(new { hwid }), ct).ConfigureAwait(false);
         using var doc = await ReadJsonAsync(response, ct).ConfigureAwait(false);
         var root = doc.RootElement;
         EnsureSuccess(response, root);

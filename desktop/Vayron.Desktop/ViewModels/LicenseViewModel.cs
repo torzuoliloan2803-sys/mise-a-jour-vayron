@@ -45,7 +45,7 @@ public sealed partial class LicenseViewModel : ObservableObject
             _boundHwid = hardware.Sha256;
             Device = hardware.SourceDescription;
             Status = "Préparation de la connexion Discord…";
-            var start = await _api.StartDiscordLoginAsync(_boundHwid);
+            var start = await _api.StartDiscordLoginAsync(_boundHwid!);
             _deviceCode = start.DeviceCode;
             UserCode = start.UserCode;
             VerificationUrl = start.VerificationUrl;

@@ -5,4 +5,8 @@ public sealed record BiosCapability(
     string DetectedState,
     string Compatibility,
     string Explanation,
-    bool CanChangeFromWindows);
+    bool CanChangeFromWindows)
+{
+    public bool RequiresFirmwareMenu => !CanChangeFromWindows;
+    public string ActionLabel => CanChangeFromWindows ? "Appliquer depuis Windows" : "Accéder au BIOS / UEFI";
+}

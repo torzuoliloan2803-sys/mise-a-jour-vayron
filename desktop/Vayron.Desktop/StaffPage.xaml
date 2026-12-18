@@ -36,6 +36,7 @@
                     <TextBox x:Name="BlacklistReason" Header="Motif obligatoire"/>
                     <Button Content="Blacklister et révoquer les licences" Click="OnBlacklist" HorizontalAlignment="Left"/>
                     <TextBlock Text="Rôles autorisés à ouvrir le panel staff" FontWeight="SemiBold" Foreground="#FFCAD3E0" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="StaffRolesText" Foreground="#FF9AA7BA" TextWrapping="Wrap"/>
                     <TextBox x:Name="PermissionRoleId" Header="ID du rôle Discord"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Autoriser le panel" Click="OnEnableStaffRole"/>

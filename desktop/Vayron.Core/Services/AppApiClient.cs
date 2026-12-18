@@ -51,6 +51,11 @@ public sealed class AppApiClient : IDisposable
         return new DevicePoll(status, token, username, userId);
     }
 
+    public async Task LogoutAsync(string token, CancellationToken ct = default)
+    {
+        using var doc = await SendAuthorizedAsync(HttpMethod.Post, "/api/app/auth/logout", token, new { }, ct).ConfigureAwait(false);
+    }
+
     public async Task<JsonDocument> GetMeAsync(string token, CancellationToken ct = default)
         => await SendAuthorizedAsync(HttpMethod.Get, "/api/app/me", token, null, ct).ConfigureAwait(false);
 

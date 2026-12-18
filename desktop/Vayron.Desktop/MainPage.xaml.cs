@@ -8,6 +8,7 @@ public sealed partial class MainPage : Page
 {
     private readonly Microsoft.UI.Xaml.DispatcherTimer _licenseTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly AppApiClient _api = new();
+    private readonly HardwareIdService _hardware = new();
 
     public MainPage()
     {
@@ -17,7 +18,7 @@ public sealed partial class MainPage : Page
         ContentFrame.Navigate(typeof(LicensePage));
         LicenseGate.AccessGranted += OnAccessGranted;
         LicenseGate.AccessRevoked += OnAccessRevoked;
-        _licenseTimer.Tick += (_, _) => { if (!LicenseGate.IsActive) ShowLicenseGate(); };
+        _licenseTimer.Tick += async (_, _) => await CheckCurrentLicenseAsync();
         _licenseTimer.Start();
         _ = RestoreSessionAsync();
     }
@@ -88,6 +89,8 @@ public sealed partial class MainPage : Page
         if (string.IsNullOrWhiteSpace(token)) return;
         try
         {
+            var hardware = await Task.Run(_hardware.Read);
+            using var check = await _api.CheckLicenseAsync(token, hardware.Sha256);
             using var doc = await _api.GetMeAsync(token);
             var root = doc.RootElement;
             if (root.TryGetProperty("blacklisted", out var blocked) && blocked.ValueKind == System.Text.Json.JsonValueKind.True)
@@ -108,6 +111,24 @@ public sealed partial class MainPage : Page
             AppSession.SignOut();
         }
         catch { }
+    }
+
+    private async Task CheckCurrentLicenseAsync()
+    {
+        if (!LicenseGate.IsActive) { ShowLicenseGate(); return; }
+        var token = AppSession.Token;
+        if (string.IsNullOrWhiteSpace(token)) { LicenseGate.Revoke(); return; }
+        try
+        {
+            var hardware = await Task.Run(_hardware.Read);
+            using var check = await _api.CheckLicenseAsync(token, hardware.Sha256);
+        }
+        catch (AppApiException ex) when (ex.ErrorCode is "blacklisted" or "device_mismatch" or "device_binding_required" or "unauthorized" or "not_activated" or "license_required")
+        {
+            if (ex.ErrorCode == "unauthorized") AppSession.SignOut();
+            LicenseGate.Revoke();
+        }
+        catch { /* Une panne réseau temporaire ne coupe pas la session locale instantanément. */ }
     }
 
     private async Task UpdateStaffAccessAsync()

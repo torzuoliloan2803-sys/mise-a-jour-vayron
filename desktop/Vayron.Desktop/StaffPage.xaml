@@ -18,10 +18,12 @@
                     <TextBox x:Name="TargetUserId" Header="ID Discord du membre" PlaceholderText="123456789012345678"/>
                     <Button Content="Rechercher le membre" Click="OnSearchMember" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="TargetUserInfo" Foreground="#FFCAD3E0" TextWrapping="Wrap"/>
-                    <TextBox x:Name="TargetRoleId" Header="ID du rôle Discord" PlaceholderText="ID du rôle à ajouter ou retirer"/>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Ajouter le rôle" Click="OnAddRole"/>
-                        <Button Content="Retirer le rôle" Click="OnRemoveRole"/>
+                    <StackPanel x:Name="RoleControlsPanel" Spacing="8">
+                        <TextBox x:Name="TargetRoleId" Header="ID du rôle Discord" PlaceholderText="ID du rôle à ajouter ou retirer"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Ajouter le rôle" Click="OnAddRole"/>
+                            <Button Content="Retirer le rôle" Click="OnRemoveRole"/>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

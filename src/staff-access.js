@@ -16,9 +16,9 @@ const DEFAULT_OPTIMIZATIONS = [
   ['win-visual-effects-performance', 'Effets visuels Windows'],
   ['win-mouse-acceleration-off', 'Accélération souris'],
   ['win-transparency-off', 'Transparence Windows'],
-  ['win-window-animations-off', 'Animations des fenêtres'],
-  ['win-menu-delay', 'Délai des menus'],
-  ['win-thumbnail-cache', 'Cache des miniatures'],
+  ['win-window-animation-off', 'Animations des fenêtres'],
+  ['win-disable-menu-animation', 'Délai des menus'],
+  ['win-disable-thumbnails-cache', 'Cache des miniatures'],
 ];
 
 db.exec(`

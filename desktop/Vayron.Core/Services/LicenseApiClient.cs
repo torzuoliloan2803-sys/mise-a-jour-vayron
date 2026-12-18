@@ -55,7 +55,8 @@ public sealed class LicenseApiClient : IDisposable
             .ToArray();
         return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when,
             SanitizeTicketUrl(parsed.TicketUrl), SanitizeUsername(parsed.DiscordUsername), roles,
-            parsed.DisabledOptimizationIds?.Where(id => Regex.IsMatch(id, @"^[a-z0-9._-]{2,64}$", RegexOptions.CultureInvariant)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToArray());
+            parsed.DisabledOptimizationIds?.Where(id => Regex.IsMatch(id, @"^[a-z0-9._-]{2,64}$", RegexOptions.CultureInvariant)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToArray(),
+            parsed.StaffPermissions?.Where(id => Regex.IsMatch(id, @"^[a-z0-9._-]{2,64}$", RegexOptions.CultureInvariant)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToArray());
     }
 
     public static Uri BuildEndpoint()
@@ -101,5 +102,6 @@ public sealed class LicenseApiClient : IDisposable
         [property: JsonPropertyName("ticket_url")] string? TicketUrl,
         [property: JsonPropertyName("discord_username")] string? DiscordUsername,
         [property: JsonPropertyName("discord_roles")] List<DiscordRole>? DiscordRoles,
-        [property: JsonPropertyName("disabled_optimization_ids")] List<string>? DisabledOptimizationIds);
+        [property: JsonPropertyName("disabled_optimization_ids")] List<string>? DisabledOptimizationIds,
+        [property: JsonPropertyName("staff_permissions")] List<string>? StaffPermissions);
 }

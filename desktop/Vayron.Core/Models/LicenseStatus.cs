@@ -9,6 +9,7 @@ public sealed record LicenseStatus(
     DateTimeOffset CheckedAt,
     string? TicketUrl = null,
     string? DiscordUsername = null,
-    IReadOnlyList<string>? DiscordRoles = null);
+    IReadOnlyList<string>? DiscordRoles = null,
+    IReadOnlyList<string>? DisabledOptimizationIds = null);
 
 public sealed record HardwareIdResult(string Sha256, string SourceDescription);

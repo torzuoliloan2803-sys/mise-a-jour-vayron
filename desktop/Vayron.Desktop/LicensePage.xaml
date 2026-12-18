@@ -23,7 +23,7 @@
                 </StackPanel>
             </Border>
             <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
-                <StackPanel Spacing="9"><TextBlock Text="État du service" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFCAD3E0"/><TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Foreground="#FF76AAFF"/><TextBlock Text="{Binding ExpiryText}" Foreground="#FF9AA7BA"/><TextBlock Text="Empreinte envoyée : SHA-256 uniquement." FontSize="12" Foreground="#FF768399"/><TextBlock Text="{Binding Device}" TextWrapping="Wrap" FontSize="12" Foreground="#FF768399"/></StackPanel>
+                <StackPanel Spacing="9"><TextBlock Text="État du service" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFCAD3E0"/><TextBlock Text="{Binding LicenseText}" FontWeight="SemiBold" Foreground="#FF76AAFF"/><TextBlock Text="Empreinte envoyée : SHA-256 uniquement." FontSize="12" Foreground="#FF768399"/><TextBlock Text="{Binding Device}" TextWrapping="Wrap" FontSize="12" Foreground="#FF768399"/></StackPanel>
             </Border>
             <Border Padding="16" CornerRadius="12" Background="#FF1A1A16" BorderBrush="#FF514426" BorderThickness="1"><TextBlock Text="Sécurité : le serveur demandé est en HTTP. Les échanges ne sont pas chiffrés sur le réseau ; évite d’utiliser cette application sur un Wi-Fi public. HTTPS sera nécessaire pour protéger les jetons Discord et les clés." TextWrapping="Wrap" Foreground="#FFFFD98A"/></Border>
         </StackPanel>

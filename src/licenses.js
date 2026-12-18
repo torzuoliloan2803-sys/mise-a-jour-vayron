@@ -2,14 +2,13 @@ const crypto = require('crypto');
 const config = require('./config');
 
 const TYPES = { none: 'Aucune', one_time: 'Usage unique', week: '1 semaine', month: '1 mois', lifetime: 'À vie' };
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 caractères, sans I/O/0/1 ambigus
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const KEY_RE = /^VAYR-[A-Z2-9]{5}(-[A-Z2-9]{5}){3}$/;
 
 const enabled = () => !!(config.supabase.url && config.supabase.serviceKey);
 const normalize = (k) => String(k || '').trim().toUpperCase();
 const validKey = (k) => KEY_RE.test(normalize(k));
 
-/** VAYR-XXXXX-XXXXX-XXXXX-XXXXX : 20 caractères aléatoires (100 bits), générés avec crypto. */
 function genKey() {
   const g = () => Array.from(crypto.randomBytes(5), (b) => ALPHABET[b % 32]).join('');
   return `VAYR-${g()}-${g()}-${g()}-${g()}`;
@@ -28,7 +27,6 @@ async function sb(path, { method = 'GET', body, prefer } = {}) {
   return t ? JSON.parse(t) : null;
 }
 
-/** Crée une clé (idempotent par order_id : une commande = une seule clé). */
 async function createLicense({ type, discordId = null, orderId = null, productName = null, note = null }) {
   if (!TYPES[type] || type === 'none') throw new Error('Type de licence invalide');
   if (orderId) {
@@ -53,7 +51,10 @@ async function getLicense(key) {
   const r = await sb(`licenses?key=eq.${encodeURIComponent(normalize(key))}&select=*`);
   return r[0] || null;
 }
-/** Calls the existing Supabase security-definer RPC; server credentials stay on this backend. */
+async function listLicenses(limit = 150) {
+  const n = Math.max(1, Math.min(300, Number(limit) || 150));
+  return sb(`licenses?select=key,type,status,discord_id,expires_at,created_at,hwid,product_name&order=created_at.desc&limit=${n}`);
+}
 async function redeemLicense(key, deviceHash) {
   if (!validKey(key)) return { ok: false, error: 'invalid_key' };
   if (typeof deviceHash !== 'string' || !/^[0-9a-f]{64}$/i.test(deviceHash)) return { ok: false, error: 'invalid_request' };
@@ -74,4 +75,4 @@ const resetHwid = (key) => patch(key, { hwid: null });
 const revokeLicense = (key) => patch(key, { status: 'revoked' });
 const restoreLicense = (key) => patch(key, { status: 'active' });
 
-module.exports = { TYPES, enabled, validKey, normalize, createLicense, getLicense, redeemLicense, resetHwid, revokeLicense, restoreLicense };
+module.exports = { TYPES, enabled, validKey, normalize, createLicense, getLicense, listLicenses, redeemLicense, resetHwid, revokeLicense, restoreLicense };

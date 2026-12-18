@@ -1,74 +1,207 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text.Json;
 using Vayron_Desktop;
-using Vayron.Core.Models;
 using Vayron.Core.Services;
 
 namespace Vayron_Desktop.ViewModels;
 
 public sealed partial class LicenseViewModel : ObservableObject
 {
-    private readonly LicenseApiClient _client = new();
+    private readonly AppApiClient _api = new();
     private readonly HardwareIdService _hardware = new();
-    private string _siteAddress = LicenseApiClient.DefaultServiceAddress;
     private string _licenseKey = "";
-    private string _status = "Entre ta clé. VAYRON vérifiera la licence et le rôle client Discord lié à son compte.";
+    private string _status = "Connecte ton compte Discord pour continuer.";
+    private string _discordStatus = "Discord non connecté.";
+    private string _userCode = "";
+    private string _verificationUrl = "";
     private string _device = "Identifiant de l’appareil non lu.";
-    private string _supportUrl = "https://discord.com/channels/1576729627114741881";
+    private string _discordName = "";
+    private string _licenseText = "Aucune licence active.";
     private bool _privacyAccepted;
     private bool _isBusy;
-    private LicenseStatus? _result;
+    private bool _isDiscordConnected;
 
-    public string SiteAddress { get => _siteAddress; set => SetProperty(ref _siteAddress, value); }
     public string LicenseKey { get => _licenseKey; set => SetProperty(ref _licenseKey, value); }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
+    public string DiscordStatus { get => _discordStatus; private set => SetProperty(ref _discordStatus, value); }
+    public string UserCode { get => _userCode; private set => SetProperty(ref _userCode, value); }
+    public string VerificationUrl { get => _verificationUrl; private set => SetProperty(ref _verificationUrl, value); }
     public string Device { get => _device; private set => SetProperty(ref _device, value); }
-    public string SupportUrl { get => _supportUrl; private set => SetProperty(ref _supportUrl, value); }
+    public string DiscordName { get => _discordName; private set => SetProperty(ref _discordName, value); }
+    public string LicenseText { get => _licenseText; private set => SetProperty(ref _licenseText, value); }
     public bool PrivacyAccepted { get => _privacyAccepted; set => SetProperty(ref _privacyAccepted, value); }
     public bool IsBusy { get => _isBusy; private set => SetProperty(ref _isBusy, value); }
-    public LicenseStatus? Result { get => _result; private set { if (SetProperty(ref _result, value)) { OnPropertyChanged(nameof(ResultText)); OnPropertyChanged(nameof(ExpiryText)); } } }
-    public string ResultText => Result is null ? "Aucun résultat" : Result.IsValid ? $"Licence active · {Result.Type ?? "type non communiqué"}" : $"Licence refusée · {FriendlyError(Result.ErrorCode)}";
-    public string ExpiryText => Result?.ExpiresAt is { } expiry ? $"Expire le {expiry.ToLocalTime():dd/MM/yyyy HH:mm}" : Result?.IsValid == true ? "Aucune date d’expiration communiquée" : "";
+    public bool IsDiscordConnected { get => _isDiscordConnected; private set => SetProperty(ref _isDiscordConnected, value); }
 
-    public async Task CheckAsync()
+    public async Task<string?> BeginDiscordLoginAsync()
     {
-        if (IsBusy) return;
-        if (!PrivacyAccepted) { Status = "Confirme d’abord l’envoi de la clé et de l’empreinte hashée de l’appareil."; return; }
+        if (IsBusy) return null;
         IsBusy = true;
         try
         {
-            var device = await Task.Run(_hardware.Read);
-            Device = device.SourceDescription;
-            Status = "Connexion au service de licence VAYRON…";
-            var result = await _client.RedeemAsync(SiteAddress, LicenseKey, device.Sha256);
-            if (result.IsValid && result.ExpiresAt is { } expiry && expiry <= DateTimeOffset.UtcNow)
-                result = result with { IsValid = false, ErrorCode = "expired" };
-            Result = result;
-            if (result.TicketUrl is not null) SupportUrl = result.TicketUrl;
-            if (result.IsValid) LicenseGate.Activate(result.ExpiresAt);
-            else LicenseGate.Revoke();
-            Status = result.IsValid
-                ? "Vérification terminée. La clé reste uniquement dans le champ de cette session."
-                : $"Le serveur a refusé la vérification : {FriendlyError(result.ErrorCode)}.";
+            Status = "Préparation de la connexion Discord…";
+            var start = await _api.StartDiscordLoginAsync();
+            _deviceCode = start.DeviceCode;
+            UserCode = start.UserCode;
+            VerificationUrl = start.VerificationUrl;
+            DiscordStatus = "En attente de l’autorisation Discord.";
+            Status = "Ouvre la page Discord, vérifie le code affiché puis autorise VAYRON.";
+            _ = CompleteDiscordLoginAsync(start.Interval, start.ExpiresIn);
+            return start.VerificationUrl;
         }
-        catch (Exception ex) when (ex is ArgumentException or HttpRequestException or TaskCanceledException or InvalidDataException or InvalidOperationException or PlatformNotSupportedException)
+        catch (Exception ex)
         {
-            LicenseGate.Revoke();
-            Result = null;
-            Status = ex switch
-            {
-                HttpRequestException => "Le serveur sécurisé VAYRON est inaccessible. Vérifie ta connexion ou réessaie plus tard.",
-                TaskCanceledException => "Délai dépassé. Le serveur de licence n’a pas répondu à temps.",
-                _ => ex.Message,
-            };
+            Status = FriendlyException(ex);
+            return null;
         }
         finally { IsBusy = false; }
     }
 
-    private static string FriendlyError(string? code) => code switch
+    private string? _deviceCode;
+
+    private async Task CompleteDiscordLoginAsync(int interval, int expiresIn)
     {
-        "invalid_key" => "clé inconnue", "revoked" => "clé révoquée", "hwid_mismatch" => "clé liée à un autre appareil",
-        "already_used" => "clé déjà activée", "expired" => "clé expirée", "license_service_unavailable" => "service indisponible",
-        "missing_client_role" => "rôle client Discord manquant ou compte non lié à cette clé",
-        "invalid_request" => "requête refusée", _ => "motif non communiqué",
+        var end = DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(expiresIn, 30, 900));
+        while (DateTimeOffset.UtcNow < end && !string.IsNullOrWhiteSpace(_deviceCode))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(interval, 2, 10)));
+            try
+            {
+                var poll = await _api.PollDiscordLoginAsync(_deviceCode);
+                if (poll.Status == "pending") continue;
+                if (poll.Status == "blacklisted")
+                {
+                    DiscordStatus = "Compte bloqué par le staff VAYRON.";
+                    Status = "Ce compte ne peut pas utiliser l’application.";
+                    _deviceCode = null;
+                    return;
+                }
+                if (poll.Status != "ok" || string.IsNullOrWhiteSpace(poll.Token))
+                {
+                    DiscordStatus = "Connexion annulée ou expirée.";
+                    Status = "Relance la connexion Discord pour réessayer.";
+                    _deviceCode = null;
+                    return;
+                }
+                AppSession.Token = poll.Token;
+                DiscordName = poll.Username ?? "Compte Discord connecté";
+                IsDiscordConnected = true;
+                DiscordStatus = "Connecté : " + DiscordName;
+                Status = "Compte Discord connecté. Tu peux maintenant activer ta licence.";
+                _deviceCode = null;
+                await RefreshAccountAsync();
+                return;
+            }
+            catch (Exception ex)
+            {
+                DiscordStatus = "Connexion en cours…";
+                Status = FriendlyException(ex);
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(_deviceCode))
+        {
+            _deviceCode = null;
+            DiscordStatus = "Code expiré.";
+            Status = "Le code de connexion a expiré. Recommence.";
+        }
+    }
+
+    public async Task RefreshAccountAsync()
+    {
+        var token = AppSession.Token;
+        if (string.IsNullOrWhiteSpace(token)) return;
+        try
+        {
+            using var doc = await _api.GetMeAsync(token);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("user", out var user))
+            {
+                var username = user.TryGetProperty("username", out var name) ? name.GetString() : null;
+                var id = user.TryGetProperty("id", out var idValue) ? idValue.GetString() : null;
+                DiscordName = (username ?? "Discord") + (string.IsNullOrWhiteSpace(id) ? "" : " · " + id);
+                IsDiscordConnected = true;
+                DiscordStatus = "Compte Discord connecté.";
+            }
+            if (root.TryGetProperty("blacklisted", out var blacklisted) && blacklisted.ValueKind == JsonValueKind.True)
+            {
+                LicenseGate.Revoke();
+                LicenseText = "Compte ou appareil blacklisté.";
+                Status = "Accès refusé par le staff VAYRON.";
+                return;
+            }
+            if (root.TryGetProperty("license", out var license))
+            {
+                var status = license.TryGetProperty("status", out var st) ? st.GetString() : "inactive";
+                var type = license.TryGetProperty("type", out var ty) ? ty.GetString() : null;
+                DateTimeOffset? expiry = null;
+                if (license.TryGetProperty("expires_at", out var ex) && DateTimeOffset.TryParse(ex.GetString(), out var parsed)) expiry = parsed;
+                LicenseText = status == "active"
+                    ? "Licence active · " + (type ?? "type inconnu") + (expiry.HasValue ? " · expire le " + expiry.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : " · sans expiration")
+                    : "Licence : " + (status ?? "inactive");
+                if (status == "active") LicenseGate.Activate(expiry);
+            }
+        }
+        catch (AppApiException ex) when (ex.ErrorCode == "unauthorized")
+        {
+            AppSession.SignOut();
+            IsDiscordConnected = false;
+            DiscordName = "";
+            DiscordStatus = "Session expirée. Reconnecte Discord.";
+        }
+        catch (Exception ex) { Status = FriendlyException(ex); }
+    }
+
+    public async Task ActivateAsync()
+    {
+        if (IsBusy) return;
+        if (string.IsNullOrWhiteSpace(AppSession.Token))
+        {
+            Status = "Connecte d’abord ton compte Discord.";
+            return;
+        }
+        if (!PrivacyAccepted)
+        {
+            Status = "Confirme l’envoi de la clé et de l’empreinte hashée.";
+            return;
+        }
+        IsBusy = true;
+        try
+        {
+            Status = "Lecture de l’empreinte de l’appareil…";
+            var device = await Task.Run(_hardware.Read);
+            Device = device.SourceDescription;
+            Status = "Activation de la licence sur VAYRON…";
+            using var result = await _api.ActivateLicenseAsync(AppSession.Token!, LicenseKey, device.Sha256, Environment.MachineName);
+            await RefreshAccountAsync();
+            if (!LicenseGate.IsActive)
+            {
+                Status = "Le serveur n’a pas confirmé une licence active.";
+                return;
+            }
+            Status = "Licence activée avec succès. Bienvenue sur VAYRON.";
+        }
+        catch (AppApiException ex)
+        {
+            Status = ex.ErrorCode switch
+            {
+                "invalid_key" => "Clé de licence inconnue.",
+                "not_owner" => "Cette clé est déjà liée à un autre compte Discord.",
+                "hwid_mismatch" => "Cette licence est liée à un autre appareil.",
+                "expired" => "Cette licence a expiré.",
+                "revoked" => "Cette licence a été révoquée.",
+                "blacklisted" => "Ce compte ou cet appareil est blacklisté.",
+                _ => "Activation refusée : " + ex.ErrorCode
+            };
+        }
+        catch (Exception ex) { Status = FriendlyException(ex); }
+        finally { IsBusy = false; }
+    }
+
+    private static string FriendlyException(Exception ex) => ex switch
+    {
+        HttpRequestException => "Le serveur VAYRON est inaccessible. Vérifie la connexion puis réessaie.",
+        TaskCanceledException => "Le serveur VAYRON ne répond pas. Réessaie dans un instant.",
+        AppApiException api => "Erreur API VAYRON : " + api.ErrorCode,
+        _ => ex.Message
     };
 }

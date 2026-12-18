@@ -93,6 +93,16 @@ public sealed partial class StaffPage : Page
     private async void OnBlacklist(object sender, RoutedEventArgs e)
     {
         if (!_isOwner || string.IsNullOrWhiteSpace(Token)) return;
+        var confirmation = new ContentDialog
+        {
+            Title = "Confirmer la blacklist",
+            Content = "Cette action bloque le compte et/ou le HWID et révoque les licences associées. La suppression de la blacklist ne réactive pas automatiquement les licences.",
+            PrimaryButtonText = "Blacklister",
+            CloseButtonText = "Annuler",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot
+        };
+        if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
         try
         {
             using var doc = await _api.StaffPostAsync(Token!, "/staff/blacklist", new

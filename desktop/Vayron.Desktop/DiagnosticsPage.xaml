@@ -13,25 +13,24 @@
             <Border Style="{StaticResource SurfaceCardStyle}" Padding="18">
                 <StackPanel Spacing="10">
                     <TextBlock Text="DÉTECTION DES CAPACITÉS BIOS / UEFI" Style="{StaticResource MicroLabelStyle}"/>
-                    <TextBlock Text="VAYRON distingue les états détectés des réglages qui nécessitent le menu du fabricant. Une fonction non exposée par Windows est indiquée comme inconnue, jamais comme compatible." Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/>
+                    <TextBlock Text="Les actions BIOS nécessitent un redémarrage. VAYRON n'écrit pas directement dans les réglages firmware : le bouton ouvre l'interface UEFI après confirmation. Sauvegarde ton travail avant de continuer." Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/>
                     <ItemsControl ItemsSource="{x:Bind PageViewModel.BiosCapabilities, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:BiosCapability">
-                                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
-                                    <StackPanel Spacing="3">
-                                        <TextBlock Text="{x:Bind Name}" Foreground="#FFF2F5FB" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{x:Bind DetectedState}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{x:Bind Compatibility}" Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{x:Bind Explanation}" Foreground="#FFD2D9E5" FontSize="12" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="models:BiosCapability">
+                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="{x:Bind Name}" Foreground="#FFF2F5FB" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{x:Bind DetectedState}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{x:Bind Compatibility}" Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{x:Bind Explanation}" Foreground="#FFD2D9E5" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Button Content="Redémarrer vers le BIOS / UEFI" Click="OnFirmwareSettings" Style="{StaticResource QuietButtonStyle}" HorizontalAlignment="Left"/>
                 </StackPanel>
             </Border>
             <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource SurfaceCardStyle}" Padding="18"><StackPanel Spacing="9"><TextBlock Text="GUIDES BIOS &amp; UEFI" Style="{StaticResource MicroLabelStyle}"/><TextBlock Text="Ne modifie jamais un BIOS à l’aveugle. Compare ces points avec la documentation de ta carte mère et les exigences du jeu." Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{x:Bind PageViewModel.BiosGuides, Mode=OneWay}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:BiosGuideRowViewModel"><Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,10"><StackPanel Spacing="4"><CheckBox Content="{x:Bind Title}" IsChecked="{x:Bind IsCompleted, Mode=TwoWay}"/><TextBlock Text="{x:Bind Compatibility}" Style="{StaticResource MutedTextStyle}"/><TextBlock Text="{x:Bind Benefit}" Foreground="#FFD2D9E5" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="RISQUES" Style="{StaticResource MicroLabelStyle}"/><TextBlock Text="{x:Bind Risks}" Foreground="#FFC6A88C" FontSize="11" TextWrapping="Wrap"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="18"><StackPanel Spacing="9"><TextBlock Text="GUIDES BIOS &amp; UEFI" Style="{StaticResource MicroLabelStyle}"/><TextBlock Text="Ne modifie jamais un BIOS à l’aveugle. Compare ces points avec la documentation de ta carte mère et les exigences du jeu." Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{x:Bind PageViewModel.BiosGuides, Mode=OneWay}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsControl.ItemTemplate><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:BiosGuideRowViewModel"><Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,10"><StackPanel Spacing="4"><CheckBox Content="{x:Bind Title}" IsChecked="{x:Bind IsCompleted, Mode=TwoWay}"/><TextBlock Text="{x:Bind Compatibility}" Style="{StaticResource MutedTextStyle}"/><TextBlock Text="{x:Bind Benefit}" Foreground="#FFD2D9E5" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="RISQUES" Style="{StaticResource MicroLabelStyle}"/><TextBlock Text="{x:Bind Risks}" Foreground="#FFC6A88C" FontSize="11" TextWrapping="Wrap"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
                 <Border Grid.Column="1" Style="{StaticResource SurfaceCardStyle}" Padding="18"><StackPanel Spacing="10"><TextBlock Text="RÉSULTATS DES TESTS MÉMOIRE" Style="{StaticResource MicroLabelStyle}"/><TextBlock Text="{x:Bind PageViewModel.MemoryResultsSummary, Mode=OneWay}" Style="{StaticResource MutedTextStyle}"/><ListView ItemsSource="{x:Bind PageViewModel.MemoryResults, Mode=OneWay}" MaxHeight="430" Background="Transparent"><ListView.ItemTemplate><DataTemplate x:DataType="models:MemoryDiagnosticEvent"><StackPanel Spacing="4" Padding="4,8"><TextBlock Text="{x:Bind AtDisplay}" Foreground="{StaticResource AccentBrush}"/><TextBlock Text="{x:Bind Summary}" Foreground="#FFD2D9E5" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListView.ItemTemplate></ListView><TextBlock Text="{x:Bind PageViewModel.ActionMessage, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/></StackPanel></Border>
             </Grid>
         </StackPanel>

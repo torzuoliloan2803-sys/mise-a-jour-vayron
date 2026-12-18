@@ -8,7 +8,7 @@ namespace Vayron.Core.Services;
 /// <summary>Client du flux Discord et des API de l'application VAYRON.</summary>
 public sealed class AppApiClient : IDisposable
 {
-    // Adresse demandée pour le serveur VAYRON. Attention : HTTP n chiffre pas les jetons.
+    // Adresse demandée pour le serveur VAYRON. Attention : HTTP ne chiffre pas les jetons.
     public const string BaseAddress = "http://node.waifly.com:27314";
     private readonly HttpClient _http;
     private readonly bool _ownsClient;

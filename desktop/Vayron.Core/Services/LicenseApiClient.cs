@@ -10,8 +10,6 @@ namespace Vayron.Core.Services;
 /// <summary>Calls the fixed VAYRON license endpoint without redirects or user-controlled destinations.</summary>
 public sealed class LicenseApiClient : IDisposable
 {
-    // Fixed destination: the UI and callers cannot supply an arbitrary server address.
-    // HTTP is not encrypted; use HTTPS as soon as the hosting endpoint supports it.
     public const string DefaultServiceAddress = "http://node.waifly.com:27314";
     private static readonly Regex KeyPattern = new(@"^VAYR-[A-Z2-9]{5}(?:-[A-Z2-9]{5}){3}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex HashPattern = new(@"^[0-9a-f]{64}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -49,7 +47,14 @@ public sealed class LicenseApiClient : IDisposable
         var when = DateTimeOffset.UtcNow;
         if (!response.IsSuccessStatusCode || !parsed.Ok)
             return new(false, parsed.Type, ParseExpiry(parsed.ExpiresAt), false, SanitizeError(parsed.Error), when, SanitizeTicketUrl(parsed.TicketUrl));
-        return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when, SanitizeTicketUrl(parsed.TicketUrl));
+        var roles = parsed.DiscordRoles?
+            .Where(x => !string.IsNullOrWhiteSpace(x.Name))
+            .Select(x => x.Name!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(100)
+            .ToArray();
+        return new(true, SanitizeType(parsed.Type), ParseExpiry(parsed.ExpiresAt), parsed.FirstActivation, null, when,
+            SanitizeTicketUrl(parsed.TicketUrl), SanitizeUsername(parsed.DiscordUsername), roles);
     }
 
     public static Uri BuildEndpoint()
@@ -75,6 +80,7 @@ public sealed class LicenseApiClient : IDisposable
     private static DateTimeOffset? ParseExpiry(string? value)
         => DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var expiry) ? expiry : null;
     private static string? SanitizeType(string? type) => type is "one_time" or "week" or "month" or "lifetime" ? type : null;
+    private static string? SanitizeUsername(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, 64)];
     private static string? SanitizeTicketUrl(string? value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != "discord.com") return null;
@@ -84,11 +90,14 @@ public sealed class LicenseApiClient : IDisposable
 
     public void Dispose() { if (_ownsClient) _http.Dispose(); }
 
+    private sealed record DiscordRole([property: JsonPropertyName("id")] string? Id, [property: JsonPropertyName("name")] string? Name);
     private sealed record ApiResponse(
         bool Ok,
         string? Type,
         [property: JsonPropertyName("expires_at")] string? ExpiresAt,
         [property: JsonPropertyName("first_activation")] bool FirstActivation,
         string? Error,
-        [property: JsonPropertyName("ticket_url")] string? TicketUrl);
+        [property: JsonPropertyName("ticket_url")] string? TicketUrl,
+        [property: JsonPropertyName("discord_username")] string? DiscordUsername,
+        [property: JsonPropertyName("discord_roles")] List<DiscordRole>? DiscordRoles);
 }

@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Gestion VAYRON</h1>
+<p class="muted">Les actions sont exécutées côté serveur. Les rôles Owner et Co-Owner sont protégés et conservent tous les droits.</p>
+
+<div class="card pad-s">
+  <h2>Licences</h2>
+  <div class="tablewrap"><table><thead><tr><th>Clé</th><th>Type</th><th>Discord</th><th>État</th><th>Expiration</th><th>Actions</th></tr></thead><tbody>
+  <% licenses.forEach(l => { const expiry = l.expires_at ? new Date(Number(l.expires_at)).toLocaleString('fr-FR') : (l.type === 'lifetime' ? 'À vie' : 'Non définie'); %>
+    <tr><td><code><%= l.key %></code></td><td><%= l.type || '—' %></td><td><%= l.discord_id || '—' %></td><td><%= l.status || '—' %></td><td><%= expiry %></td><td>
+      <% if (l.status === 'revoked') { %><form method="post" action="/admin/vayron/licenses/<%= encodeURIComponent(l.key) %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">Réactiver</button></form>
+      <% } else { %><form method="post" action="/admin/vayron/licenses/<%= encodeURIComponent(l.key) %>/revoke" data-confirm="Révoquer cette licence ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm danger">Blacklist</button></form><% } %>
+      <form method="post" action="/admin/vayron/licenses/<%= encodeURIComponent(l.key) %>/reset-hwid" data-confirm="Réinitialiser l'empreinte de cette licence ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm ghost">Reset HWID</button></form>
+    </td></tr>
+  <% }) %>
+  <% if (!licenses.length) { %><tr><td colspan="6">Aucune licence trouvée.</td></tr><% } %>
+  </tbody></table></div>
+</div>
+
+<div class="card pad-s">
+  <h2>Attribuer / retirer un rôle Discord</h2>
+  <p class="muted">Saisis l'identifiant Discord du membre et celui d'un rôle existant sur le serveur VAYRON. Les rôles Owner et Co-Owner ne peuvent pas être modifiés ici.</p>
+  <form method="post" action="/admin/vayron/roles/assign" class="form-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="user_id" placeholder="ID Discord du membre" required><select name="role_id" required><option value="">Choisir un rôle</option><% roles.filter(x => !x.protected).forEach(role => { %><option value="<%= role.id %>"><%= role.name %> — <%= role.id %></option><% }) %></select><button class="btn">Ajouter</button></form>
+  <form method="post" action="/admin/vayron/roles/remove" class="form-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="user_id" placeholder="ID Discord du membre" required><select name="role_id" required><option value="">Choisir un rôle</option><% roles.filter(x => !x.protected).forEach(role => { %><option value="<%= role.id %>"><%= role.name %> — <%= role.id %></option><% }) %></select><button class="btn danger">Retirer</button></form>
+</div>
+
+<div class="card pad-s">
+  <h2>Permissions par rôle</h2>
+  <p class="muted">Les droits sont désactivés par défaut. Les Owner/Co-Owner gardent toujours tous les droits.</p>
+  <% roles.filter(x => !x.protected).forEach(role => { %>
+    <details class="permission-role"><summary><b><%= role.name %></b> <span class="muted"><%= role.id %></span></summary>
+      <% permissions.forEach(permission => { const current = role.permissions.find(p => p.permission === permission.key); %>
+        <form method="post" action="/admin/vayron/roles/<%= role.id %>/permissions" class="row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="permission" value="<%= permission.key %>"><label><input type="checkbox" name="enabled" <%= current && current.enabled ? 'checked' : '' %>> <%= permission.label %></label><button class="btn sm">Enregistrer</button></form>
+      <% }) %>
+    </details>
+  <% }) %>
+</div>
+
+<div class="card pad-s">
+  <h2>Catalogue des optimisations</h2>
+  <p class="muted">Cette liste enregistre les options activées/désactivées côté serveur. Leur application dans le client VAYRON nécessitera la synchronisation du catalogue par l'application desktop.</p>
+  <% optimizations.forEach(item => { %><form method="post" action="/admin/vayron/optimizations" class="row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="optimization_id" value="<%= item.optimization_id %>"><input type="hidden" name="label" value="<%= item.label %>"><label><input type="checkbox" name="enabled" <%= item.enabled ? 'checked' : '' %>> <%= item.label %></label><button class="btn sm">Enregistrer</button></form><% }) %>
+  <form method="post" action="/admin/vayron/optimizations" class="form-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="optimization_id" placeholder="ID unique (ex. game-mode)" required><input name="label" placeholder="Nom de l'optimisation" required><label><input type="checkbox" name="enabled" checked> Active</label><button class="btn">Ajouter</button></form>
+</div>
+</section></div>
+<%- include('../partials/footer') %>

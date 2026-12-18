@@ -6,7 +6,7 @@
 <div class="card pad-s">
   <h2>Licences</h2>
   <div class="tablewrap"><table><thead><tr><th>Clé</th><th>Type</th><th>Discord</th><th>État</th><th>Expiration</th><th>Actions</th></tr></thead><tbody>
-  <% licenses.forEach(l => { const expiry = l.expires_at ? new Date(Number(l.expires_at)).toLocaleString('fr-FR') : (l.type === 'lifetime' ? 'À vie' : 'Non définie'); %>
+  <% licenses.forEach(l => { const expiry = l.expires_at ? new Date(l.expires_at).toLocaleString('fr-FR') : (l.type === 'lifetime' ? 'À vie' : 'Non définie'); %>
     <tr><td><code><%= l.key %></code></td><td><%= l.type || '—' %></td><td><%= l.discord_id || '—' %></td><td><%= l.status || '—' %></td><td><%= expiry %></td><td>
       <% if (l.status === 'revoked') { %><form method="post" action="/admin/vayron/licenses/<%= encodeURIComponent(l.key) %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">Réactiver</button></form>
       <% } else { %><form method="post" action="/admin/vayron/licenses/<%= encodeURIComponent(l.key) %>/revoke" data-confirm="Révoquer cette licence ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm danger">Blacklist</button></form><% } %>

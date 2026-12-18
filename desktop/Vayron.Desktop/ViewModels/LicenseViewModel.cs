@@ -162,6 +162,12 @@ public sealed partial class LicenseViewModel : ObservableObject
             DiscordName = "";
             DiscordStatus = "Session expirée. Reconnecte Discord.";
         }
+        catch (AppApiException ex) when (ex.ErrorCode is "blacklisted" or "device_mismatch" or "device_binding_required")
+        {
+            LicenseGate.Revoke();
+            Status = FriendlyException(ex);
+            LicenseText = "Accès refusé.";
+        }
         catch (Exception ex) { Status = FriendlyException(ex); }
     }
 

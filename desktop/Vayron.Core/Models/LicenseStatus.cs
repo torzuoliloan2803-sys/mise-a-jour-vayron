@@ -10,6 +10,7 @@ public sealed record LicenseStatus(
     string? TicketUrl = null,
     string? DiscordUsername = null,
     IReadOnlyList<string>? DiscordRoles = null,
-    IReadOnlyList<string>? DisabledOptimizationIds = null);
+    IReadOnlyList<string>? DisabledOptimizationIds = null,
+    IReadOnlyList<string>? StaffPermissions = null);
 
 public sealed record HardwareIdResult(string Sha256, string SourceDescription);

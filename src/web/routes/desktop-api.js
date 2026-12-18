@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const licenses = require('../../licenses');
 const config = require('../../config');
 const { getClient } = require('../../logger');
+const staffAccess = require('../../staff-access');
 
 const r = express.Router();
 const redeemLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -46,6 +47,7 @@ r.post('/license/redeem', redeemLimit, async (req, res) => {
       first_activation: result.first_activation === true,
       discord_username: member?.user?.globalName || member?.user?.username || null,
       discord_roles: discordRoles,
+      disabled_optimization_ids: staffAccess.listOptimizationFlags().filter(item => !item.enabled).map(item => item.optimization_id),
       ticket_url: ticketUrl,
     });
   } catch {

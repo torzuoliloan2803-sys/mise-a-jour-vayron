@@ -76,7 +76,7 @@
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem Content="Panel Staff" Tag="staff" Visibility="Collapsed">
-                <NavigationViewItem.Icon><SymbolIcon Symbol="Admin" /></NavigationViewItem.Icon>
+                <NavigationViewItem.Icon><SymbolIcon Symbol="Permissions" /></NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.PaneFooter>

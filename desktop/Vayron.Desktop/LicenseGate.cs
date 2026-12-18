@@ -23,10 +23,11 @@ public static class LicenseGate
 
     public static void Activate(DateTimeOffset? expiresAt)
     {
+        var wasActive = _activated;
         _expiresAt = expiresAt;
         _activated = !expiresAt.HasValue || expiresAt.Value > DateTimeOffset.UtcNow;
-        if (_activated) AccessGranted?.Invoke();
-        else AccessRevoked?.Invoke();
+        if (_activated && !wasActive) AccessGranted?.Invoke();
+        else if (!_activated && wasActive) AccessRevoked?.Invoke();
     }
 
     public static void Revoke()

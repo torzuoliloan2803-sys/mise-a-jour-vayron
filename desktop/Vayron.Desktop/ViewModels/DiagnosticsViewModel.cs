@@ -32,12 +32,14 @@ public sealed class DiagnosticsViewModel : ObservableObject
 {
     private readonly WindowsToolsService _tools = new();
     private readonly BiosGuideChecklistService _checklist = new();
+    private readonly BiosCapabilityService _biosCapabilities = new();
     private SystemFacts? _facts;
     private string _statusMessage = "Diagnostic matériel local prêt.";
     private string _actionMessage = "Aucune action système lancée.";
     private bool _isBusy;
 
     public ObservableCollection<BiosGuideRowViewModel> BiosGuides { get; } = [];
+    public ObservableCollection<BiosCapability> BiosCapabilities { get; } = [];
     public ObservableCollection<MemoryDiagnosticEvent> MemoryResults { get; } = [];
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
     public string ActionMessage { get => _actionMessage; private set => SetProperty(ref _actionMessage, value); }
@@ -63,10 +65,11 @@ public sealed class DiagnosticsViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var results = await Task.Run(() => (_tools.ReadFacts(), _tools.ReadMemoryDiagnosticEvents()));
+            var results = await Task.Run(() => (_tools.ReadFacts(), _tools.ReadMemoryDiagnosticEvents(), _biosCapabilities.Detect()));
             _facts = results.Item1;
             MemoryResults.Clear(); foreach (var item in results.Item2) MemoryResults.Add(item);
-            StatusMessage = "Inventaire BIOS/UEFI et résultats mémoire lus localement. Les numéros de série ne sont pas collectés.";
+            BiosCapabilities.Clear(); foreach (var item in results.Item3) BiosCapabilities.Add(item);
+            StatusMessage = "BIOS/UEFI détecté. Les capacités sont indiquées selon les informations réellement exposées par Windows ; aucune modification firmware n’est lancée.";
             OnPropertyChanged(nameof(OperatingSystem)); OnPropertyChanged(nameof(Processor)); OnPropertyChanged(nameof(ProcessorDetails));
             OnPropertyChanged(nameof(Motherboard)); OnPropertyChanged(nameof(BiosVersion)); OnPropertyChanged(nameof(BiosDate));
             OnPropertyChanged(nameof(LastRead)); OnPropertyChanged(nameof(MemoryResultsSummary)); OnPropertyChanged(nameof(AdministratorStatus));

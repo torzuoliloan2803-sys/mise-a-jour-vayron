@@ -45,7 +45,10 @@ public sealed class AppApiClient : IDisposable
         EnsureSuccess(response, root);
         var status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "unknown" : "unknown";
         var token = root.TryGetProperty("token", out var t) ? t.GetString() : null;
-        return new DevicePoll(status, token);
+        var user = root.TryGetProperty("user", out var u) ? u : default;
+        var username = user.ValueKind == JsonValueKind.Object && user.TryGetProperty("username", out var un) ? un.GetString() : null;
+        var userId = user.ValueKind == JsonValueKind.Object && user.TryGetProperty("id", out var ui) ? ui.GetString() : null;
+        return new DevicePoll(status, token, username, userId);
     }
 
     public async Task<JsonDocument> GetMeAsync(string token, CancellationToken ct = default)
@@ -105,7 +108,7 @@ public sealed class AppApiClient : IDisposable
 }
 
 public sealed record DeviceStart(string DeviceCode, string UserCode, string VerificationUrl, int ExpiresIn, int Interval);
-public sealed record DevicePoll(string Status, string? Token);
+public sealed record DevicePoll(string Status, string? Token, string? Username, string? UserId);
 
 public sealed class AppApiException(string errorCode, int statusCode)
     : Exception("Erreur API VAYRON : " + errorCode)

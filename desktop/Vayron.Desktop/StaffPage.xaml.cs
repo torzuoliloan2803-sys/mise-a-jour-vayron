@@ -42,6 +42,9 @@ public sealed partial class StaffPage : Page
             using var doc = await _api.StaffGetAsync(Token!, "/staff/access");
             var root = doc.RootElement;
             _isOwner = root.TryGetProperty("owner", out var owner) && owner.ValueKind == System.Text.Json.JsonValueKind.True;
+            var canManageRoles = root.TryGetProperty("permissions", out var permissions)
+                && permissions.EnumerateArray().Any(permission => permission.GetString() == "members.roles");
+            RoleControlsPanel.Visibility = canManageRoles ? Visibility.Visible : Visibility.Collapsed;
             OwnerPanel.Visibility = _isOwner ? Visibility.Visible : Visibility.Collapsed;
             StaffStatus.Text = _isOwner ? "Accès Owner / Co-owner confirmé." : "Accès staff confirmé. Les actions Owner sont masquées.";
             if (_isOwner) await LoadBlacklistAsync();

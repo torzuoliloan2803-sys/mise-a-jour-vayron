@@ -36,11 +36,16 @@ public sealed partial class LicenseViewModel : ObservableObject
     public async Task<string?> BeginDiscordLoginAsync()
     {
         if (IsBusy) return null;
+        if (!PrivacyAccepted) { Status = "Coche d’abord l’accord de confidentialité : l’empreinte SHA-256 sera envoyée pour lier la session à cet appareil."; return null; }
         IsBusy = true;
         try
         {
+            Status = "Lecture de l’empreinte de l’appareil…";
+            var hardware = await Task.Run(_hardware.Read);
+            _boundHwid = hardware.Sha256;
+            Device = hardware.SourceDescription;
             Status = "Préparation de la connexion Discord…";
-            var start = await _api.StartDiscordLoginAsync();
+            var start = await _api.StartDiscordLoginAsync(_boundHwid);
             _deviceCode = start.DeviceCode;
             UserCode = start.UserCode;
             VerificationUrl = start.VerificationUrl;
@@ -58,6 +63,8 @@ public sealed partial class LicenseViewModel : ObservableObject
     }
 
     private string? _deviceCode;
+    private string? _boundHwid;
+    private DateTimeOffset? _licenseExpiry;
 
     private async Task CompleteDiscordLoginAsync(int interval, int expiresIn)
     {
@@ -138,7 +145,14 @@ public sealed partial class LicenseViewModel : ObservableObject
                 LicenseText = status == "active"
                     ? "Licence active · " + (type ?? "type inconnu") + (expiry.HasValue ? " · expire le " + expiry.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : " · sans expiration")
                     : "Licence : " + (status ?? "inactive");
-                if (status == "active") LicenseGate.Activate(expiry);
+                _licenseExpiry = expiry;
+                if (status == "active")
+                {
+                    var hardware = await Task.Run(_hardware.Read);
+                    using var check = await _api.CheckLicenseAsync(token, hardware.Sha256);
+                    LicenseGate.Activate(expiry);
+                }
+                else { LicenseGate.Revoke(); }
             }
         }
         catch (AppApiException ex) when (ex.ErrorCode == "unauthorized")
@@ -190,6 +204,8 @@ public sealed partial class LicenseViewModel : ObservableObject
                 "expired" => "Cette licence a expiré.",
                 "revoked" => "Cette licence a été révoquée.",
                 "blacklisted" => "Ce compte ou cet appareil est blacklisté.",
+                "device_mismatch" => "Cette session Discord est liée à un autre appareil. Reconnecte Discord sur ce PC.",
+                "device_binding_required" => "Reconnecte Discord pour lier la session à cet appareil.",
                 _ => "Activation refusée : " + ex.ErrorCode
             };
         }

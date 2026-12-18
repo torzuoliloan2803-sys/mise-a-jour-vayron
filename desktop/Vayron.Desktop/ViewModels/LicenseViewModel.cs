@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using System.Text.Json;
 using Vayron_Desktop;
 using Vayron.Core.Services;
 
@@ -64,7 +63,6 @@ public sealed partial class LicenseViewModel : ObservableObject
 
     private string? _deviceCode;
     private string? _boundHwid;
-    private DateTimeOffset? _licenseExpiry;
 
     private async Task CompleteDiscordLoginAsync(int interval, int expiresIn)
     {
@@ -145,7 +143,6 @@ public sealed partial class LicenseViewModel : ObservableObject
                 LicenseText = status == "active"
                     ? "Licence active · " + (type ?? "type inconnu") + (expiry.HasValue ? " · expire le " + expiry.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : " · sans expiration")
                     : "Licence : " + (status ?? "inactive");
-                _licenseExpiry = expiry;
                 if (status == "active")
                 {
                     var hardware = await Task.Run(_hardware.Read);

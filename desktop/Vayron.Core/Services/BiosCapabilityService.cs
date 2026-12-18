@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using System.Management;
 using Vayron.Core.Models;
@@ -9,6 +10,12 @@ namespace Vayron.Core.Services;
 /// <summary>Détecte les états firmware exposés par Windows et fournit un accès guidé à l'UEFI.</summary>
 public sealed class BiosCapabilityService
 {
+    private const uint FirmwareTypeBios = 1;
+    private const uint FirmwareTypeUefi = 2;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFirmwareType(out uint firmwareType);
     public IReadOnlyList<BiosCapability> Detect()
     {
         EnsureWindows();
@@ -47,16 +54,23 @@ public sealed class BiosCapabilityService
     {
         try
         {
-            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control");
-            var value = Convert.ToInt32(key?.GetValue("PEFirmwareType", 0), CultureInfo.InvariantCulture);
+            // GetFirmwareType is the documented Windows API. The registry value is only a fallback
+            // because PEFirmwareType is not populated consistently on every Windows installation.
+            uint value;
+            if (!GetFirmwareType(out value))
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control");
+                value = Convert.ToUInt32(key?.GetValue("PEFirmwareType", 0), CultureInfo.InvariantCulture);
+            }
+
             return value switch
             {
-                2 => new("Mode firmware", "UEFI", "Détection réussie", "Le PC a démarré en mode UEFI.", false),
-                1 => new("Mode firmware", "Legacy BIOS", "UEFI non actif pour ce démarrage", "Le PC a démarré en mode BIOS hérité. Certaines fonctions comme Secure Boot ne sont pas disponibles dans ce mode.", false),
+                FirmwareTypeUefi => new("Mode firmware", "UEFI", "Détection réussie", "Windows indique que le PC a démarré en mode UEFI.", false),
+                FirmwareTypeBios => new("Mode firmware", "Legacy BIOS", "UEFI non actif pour ce démarrage", "Windows indique que le PC a démarré en mode BIOS hérité. Certaines fonctions comme Secure Boot ne sont pas disponibles dans ce mode.", false),
                 _ => Unknown("Mode firmware", "Windows n'a pas fourni le type de firmware.")
             };
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or DllNotFoundException or EntryPointNotFoundException)
         { return Unknown("Mode firmware", "Lecture du mode firmware impossible."); }
     }
 
@@ -94,7 +108,10 @@ public sealed class BiosCapabilityService
             }
         }
         catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException or InvalidOperationException)
-        { return Unknown("TPM", "Le fournisseur WMI TPM n'a pas répondu. Vérifie également tpm.msc et Get-Tpm."); }
+        {
+            return new("TPM", "Non exposé à Windows", "Détection WMI indisponible",
+                "Le fournisseur WMI TPM n'a pas répondu. Cela ne prouve pas que le matériel TPM est absent : un fTPM désactivé dans l'UEFI peut ne pas être exposé. Vérifie tpm.msc et Get-Tpm ; n'utilise pas Effacer/Réinitialiser le TPM.", false);
+        }
     }
 
     private static BiosCapability DetectVirtualization()

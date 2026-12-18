@@ -28,6 +28,8 @@ public sealed partial class AccountPage : Page
         StatusText.Text = "Actualisation des informations…";
         try
         {
+            var hardware = await Task.Run(() => new HardwareIdService().Read());
+            using var licenseCheck = await _api.CheckLicenseAsync(token, hardware.Sha256);
             using var doc = await _api.GetMeAsync(token);
             var root = doc.RootElement;
             var user = root.GetProperty("user");
@@ -96,8 +98,13 @@ public sealed partial class AccountPage : Page
 
     private async void OnRefresh(object sender, RoutedEventArgs e) => await LoadAccountAsync();
 
-    private void OnSignOut(object sender, RoutedEventArgs e)
+    private async void OnSignOut(object sender, RoutedEventArgs e)
     {
+        var token = AppSession.Token;
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            try { await _api.LogoutAsync(token); } catch { }
+        }
         AppSession.SignOut();
         LicenseGate.Revoke();
         StatusText.Text = "Compte Discord déconnecté.";

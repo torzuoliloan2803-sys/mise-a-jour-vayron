@@ -28,10 +28,16 @@ public sealed class AppApiClient : IDisposable
         using var doc = await ReadJsonAsync(response, ct).ConfigureAwait(false);
         var root = doc.RootElement;
         EnsureSuccess(response, root);
+        var verificationUrl = RequiredString(root, "verification_url");
+        if (!Uri.TryCreate(verificationUrl, UriKind.Absolute, out var verificationUri)
+            || verificationUri.Scheme != Uri.UriSchemeHttp
+            || verificationUri.Host != "node.waifly.com"
+            || verificationUri.AbsolutePath != "/app/link")
+            throw new InvalidDataException("Le serveur a fourni une URL de connexion Discord non autorisée.");
         return new DeviceStart(
             RequiredString(root, "device_code"),
             RequiredString(root, "user_code"),
-            RequiredString(root, "verification_url"),
+            verificationUrl,
             root.TryGetProperty("expires_in", out var exp) ? exp.GetInt32() : 600,
             root.TryGetProperty("interval", out var interval) ? interval.GetInt32() : 3);
     }

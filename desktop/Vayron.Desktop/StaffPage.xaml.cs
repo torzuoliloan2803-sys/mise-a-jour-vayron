@@ -47,7 +47,7 @@ public sealed partial class StaffPage : Page
             RoleControlsPanel.Visibility = canManageRoles ? Visibility.Visible : Visibility.Collapsed;
             OwnerPanel.Visibility = _isOwner ? Visibility.Visible : Visibility.Collapsed;
             StaffStatus.Text = _isOwner ? "Accès Owner / Co-owner confirmé." : "Accès staff confirmé. Les actions Owner sont masquées.";
-            if (_isOwner) await LoadBlacklistAsync();
+            if (_isOwner) { await LoadBlacklistAsync(); await LoadStaffRolesAsync(); }
         }
         catch (Exception ex)
         {
@@ -88,6 +88,21 @@ public sealed partial class StaffPage : Page
             TargetUserInfo.Text = "Rôle " + (action == "add" ? "ajouté" : "retiré") + ".";
         }
         catch (Exception ex) { TargetUserInfo.Text = "Modification refusée : " + ex.Message; }
+    }
+
+    private async Task LoadStaffRolesAsync()
+    {
+        if (!_isOwner || string.IsNullOrWhiteSpace(Token)) return;
+        try
+        {
+            using var doc = await _api.StaffGetAsync(Token!, "/staff/permissions/roles");
+            var roles = doc.RootElement.GetProperty("roles").EnumerateArray()
+                .Where(role => role.TryGetProperty("app_staff", out var enabled) && enabled.ValueKind == System.Text.Json.JsonValueKind.True)
+                .Select(role => (role.TryGetProperty("title", out var title) ? title.GetString() : "Rôle") + " · " + role.GetProperty("role_id").GetString());
+            StaffRolesText.Text = string.Join(Environment.NewLine, roles);
+            if (string.IsNullOrWhiteSpace(StaffRolesText.Text)) StaffRolesText.Text = "Aucun rôle supplémentaire autorisé.";
+        }
+        catch (Exception ex) { StaffRolesText.Text = "Impossible de charger les rôles : " + ex.Message; }
     }
 
     private async void OnBlacklist(object sender, RoutedEventArgs e)
@@ -163,6 +178,7 @@ public sealed partial class StaffPage : Page
             using var doc = await _api.StaffPostAsync(Token!, "/staff/permissions/roles",
                 new { role_id = PermissionRoleId.Text.Trim(), enabled });
             BlacklistStatus.Text = enabled ? "Ce rôle peut maintenant ouvrir le panel staff." : "L’accès panel a été retiré à ce rôle.";
+            await LoadStaffRolesAsync();
         }
         catch (Exception ex) { BlacklistStatus.Text = "Modification des permissions refusée : " + ex.Message; }
     }

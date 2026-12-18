@@ -77,7 +77,7 @@ public sealed partial class LicenseViewModel : ObservableObject
                 result = result with { IsValid = false, ErrorCode = "expired" };
             Result = result;
             if (result.TicketUrl is not null) SupportUrl = result.TicketUrl;
-            if (result.IsValid) LicenseGate.Activate(result.ExpiresAt, result.DisabledOptimizationIds);
+            if (result.IsValid) LicenseGate.Activate(result.ExpiresAt, result.DisabledOptimizationIds, result.StaffPermissions);
             else LicenseGate.Revoke();
             Status = result.IsValid
                 ? "Licence vérifiée. Ton compte Discord et ses rôles sont maintenant chargés."

@@ -38,9 +38,9 @@
 
 <div class="card pad-s">
   <h2>Catalogue des optimisations</h2>
-  <p class="muted">Cette liste enregistre les options activées/désactivées côté serveur. Leur application dans le client VAYRON nécessitera la synchronisation du catalogue par l'application desktop.</p>
+  <p class="muted">Les options désactivées sont masquées dans le catalogue du client desktop après la prochaine vérification de licence. Seules les actions intégrées et testées dans VAYRON sont proposées.</p>
   <% optimizations.forEach(item => { %><form method="post" action="/admin/vayron/optimizations" class="row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="optimization_id" value="<%= item.optimization_id %>"><input type="hidden" name="label" value="<%= item.label %>"><label><input type="checkbox" name="enabled" <%= item.enabled ? 'checked' : '' %>> <%= item.label %></label><button class="btn sm">Enregistrer</button></form><% }) %>
-  <form method="post" action="/admin/vayron/optimizations" class="form-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="optimization_id" placeholder="ID unique (ex. game-mode)" required><input name="label" placeholder="Nom de l'optimisation" required><label><input type="checkbox" name="enabled" checked> Active</label><button class="btn">Ajouter</button></form>
+  
 </div>
 </section></div>
 <%- include('../partials/footer') %>

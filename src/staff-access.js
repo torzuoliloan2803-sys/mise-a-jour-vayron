@@ -57,9 +57,12 @@ function listOptimizationFlags() {
   return db.prepare('SELECT * FROM optimization_catalog ORDER BY optimization_id').all();
 }
 function setOptimizationFlag(id, label, enabled, actor) {
+  const known = DEFAULT_OPTIMIZATIONS.find(item => item[0] === id);
+  if (!known) throw new Error('Optimisation absente du catalogue intégré VAYRON');
+  label = known[1];
   db.prepare(`INSERT INTO optimization_catalog(optimization_id,label,enabled,updated_by,updated_at)
     VALUES(?,?,?,?,?) ON CONFLICT(optimization_id) DO UPDATE SET
     label=excluded.label, enabled=excluded.enabled, updated_by=excluded.updated_by, updated_at=excluded.updated_at`)
     .run(id, label, enabled ? 1 : 0, actor, Date.now());
 }
-module.exports = { PERMISSIONS, getRolePermissions, setRolePermission, listOptimizationFlags, setOptimizationFlag };
+module.exports = { PERMISSIONS, DEFAULT_OPTIMIZATIONS, getRolePermissions, setRolePermission, listOptimizationFlags, setOptimizationFlag };

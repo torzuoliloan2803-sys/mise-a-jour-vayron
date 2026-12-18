@@ -6,7 +6,11 @@
     Background="#FF090B10">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="36,32,36,40" Spacing="20" MaxWidth="1050" HorizontalAlignment="Left">
-            <StackPanel Spacing="5"><TextBlock Text="LICENCE VAYRON" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="#FF76AAFF"/><TextBlock Text="Activation &amp; compte" FontSize="30" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="Le serveur de licence VAYRON est configuré automatiquement." FontSize="14" Foreground="#FF9AA7BA"/></StackPanel>
+            <StackPanel Spacing="5">
+                <TextBlock Text="LICENCE VAYRON" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="#FF76AAFF"/>
+                <TextBlock Text="Activation &amp; compte" FontSize="30" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                <TextBlock Text="Active ta licence pour charger ton compte et tes rôles Discord." FontSize="14" Foreground="#FF9AA7BA"/>
+            </StackPanel>
             <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Activation de la licence" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
@@ -18,9 +22,27 @@
                 </StackPanel>
             </Border>
             <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
-                <StackPanel Spacing="9"><TextBlock Text="État du service" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFCAD3E0"/><TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Foreground="#FF76AAFF"/><TextBlock Text="{Binding ExpiryText}" Foreground="#FF9AA7BA"/><TextBlock Text="Empreinte envoyée : SHA-256 uniquement." FontSize="12" Foreground="#FF768399"/><TextBlock Text="{Binding Device}" TextWrapping="Wrap" FontSize="12" Foreground="#FF768399"/></StackPanel>
+                <StackPanel Spacing="9">
+                    <TextBlock Text="État de la licence" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFCAD3E0"/>
+                    <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Foreground="#FF76AAFF"/>
+                    <TextBlock Text="{Binding ExpiryText}" Foreground="#FF9AA7BA"/>
+                    <TextBlock Text="{Binding RemainingText}" FontWeight="SemiBold" Foreground="#FFFFD98A"/>
+                    <TextBlock Text="Empreinte envoyée : SHA-256 uniquement." FontSize="12" Foreground="#FF768399"/>
+                    <TextBlock Text="{Binding Device}" TextWrapping="Wrap" FontSize="12" Foreground="#FF768399"/>
+                </StackPanel>
             </Border>
-            <Border Padding="16" CornerRadius="12" Background="#FF1A1A16" BorderBrush="#FF514426" BorderThickness="1"><TextBlock Text="À savoir : cette vérification n’accorde aucun privilège administrateur. Elle ne modifie pas le PC. Les échanges avec le serveur utilisent HTTP non chiffré." TextWrapping="Wrap" Foreground="#FFFFD98A"/></Border>
+            <Border Padding="22" CornerRadius="16" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Compte Discord associé" FontSize="17" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <TextBlock Text="{Binding DiscordAccountText}" Foreground="#FFCAD3E0"/>
+                    <TextBlock Text="Rôles du serveur VAYRON" FontSize="13" FontWeight="SemiBold" Foreground="#FF9AA7BA"/>
+                    <TextBlock Text="{Binding DiscordRolesText}" TextWrapping="Wrap" Foreground="#FF76AAFF"/>
+                </StackPanel>
+            </Border>
+            <Border Padding="16" CornerRadius="12" Background="#FF1A1A16" BorderBrush="#FF514426" BorderThickness="1">
+                <TextBlock Text="À savoir : cette vérification n’accorde aucun privilège administrateur. Elle ne modifie pas le PC. Les échanges avec le serveur utilisent HTTP non chiffré." TextWrapping="Wrap" Foreground="#FFFFD98A"/>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Vayron_Desktop.StaffPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#FF090B10">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="30" Spacing="16" MaxWidth="1100" HorizontalAlignment="Left">
+            <StackPanel Spacing="4">
+                <TextBlock Text="ESPACE INTERNE" FontSize="11" FontWeight="SemiBold" CharacterSpacing="120" Foreground="#FF76AAFF"/>
+                <TextBlock Text="Panel Staff VAYRON" FontSize="30" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                <TextBlock x:Name="StaffStatus" Text="Vérification des permissions…" Foreground="#FF9AA7BA"/>
+            </StackPanel>
+
+            <Border Padding="18" CornerRadius="14" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Gestion des membres Discord" FontSize="18" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <TextBox x:Name="TargetUserId" Header="ID Discord du membre" PlaceholderText="123456789012345678"/>
+                    <Button Content="Rechercher le membre" Click="OnSearchMember" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="TargetUserInfo" Foreground="#FFCAD3E0" TextWrapping="Wrap"/>
+                    <TextBox x:Name="TargetRoleId" Header="ID du rôle Discord" PlaceholderText="ID du rôle à ajouter ou retirer"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Ajouter le rôle" Click="OnAddRole"/>
+                        <Button Content="Retirer le rôle" Click="OnRemoveRole"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="OwnerPanel" Padding="18" CornerRadius="14" Background="#FF121721" BorderBrush="#FF514426" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Contrôle Owner / Co-owner" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFD98A"/>
+                    <TextBox x:Name="BlacklistUserId" Header="ID Discord à blacklister (facultatif si HWID fourni)"/>
+                    <TextBox x:Name="BlacklistHwid" Header="HWID SHA-256 à blacklister (facultatif)" />
+                    <TextBox x:Name="BlacklistReason" Header="Motif obligatoire"/>
+                    <Button Content="Blacklister et révoquer les licences" Click="OnBlacklist" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Rôles autorisés à ouvrir le panel staff" FontWeight="SemiBold" Foreground="#FFCAD3E0" Margin="0,10,0,0"/>
+                    <TextBox x:Name="PermissionRoleId" Header="ID du rôle Discord"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Autoriser le panel" Click="OnEnableStaffRole"/>
+                        <Button Content="Retirer l’accès" Click="OnDisableStaffRole"/>
+                    </StackPanel>
+                    <TextBlock x:Name="BlacklistStatus" Foreground="#FF9AA7BA" TextWrapping="Wrap"/>
+                    <TextBlock Text="Entrées blacklistées" FontWeight="SemiBold" Foreground="#FFCAD3E0"/>
+                    <ListView x:Name="BlacklistItems" MaxHeight="180"/>
+                    <TextBox x:Name="BlacklistEntryId" Header="ID de l’entrée à retirer"/>
+                    <Button Content="Retirer cette entrée de la blacklist" Click="OnRemoveBlacklist" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+
+            <Border Padding="18" CornerRadius="14" Background="#FF121721" BorderBrush="#FF222B38" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Discussion Staff" FontSize="18" FontWeight="SemiBold" Foreground="#FFF4F6FA"/>
+                    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="ChatItems" Spacing="6"/>
+                    </ScrollViewer>
+                    <TextBox x:Name="ChatInput" Header="Message" PlaceholderText="Écrire un message…" AcceptsReturn="True" MaxLength="1000"/>
+                    <Button Content="Envoyer" Click="OnSendChat" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
